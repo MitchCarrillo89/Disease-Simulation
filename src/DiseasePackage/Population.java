@@ -1,5 +1,7 @@
 package DiseasePackage;
 
+import javafx.animation.AnimationTimer;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -7,13 +9,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Population {
     private final AtomicBoolean exceptionOccurred = new AtomicBoolean(false);
+    private DisplayGUI displayGUI;
     private final int numAgents;
     private final int rows;
     private final int cols;
-    private final Agent[][] grid;
+    private final int exposureDist;
+    private final Space[][] grid;
     private final List<Agent> population;
     private final Disease disease;
-    public Population(int numAgents, int sick, int exposureDist, int incubationPeriod, int recoveryProb, int rows, int cols) {
+    public Population(int numAgents, int sick, int exposureDist, int incubationPeriod, double recoveryProb, int sicknessTime, int rows, int cols) {
         if (numAgents <= 0) {
             throw new IllegalArgumentException("Population must be greater than 0!");
         } else if (rows <= 0) {
@@ -22,15 +26,30 @@ public class Population {
             throw new IllegalArgumentException("Number of columns must be greater than 0");
         }
 
+        this.displayGUI = new DisplayGUI();
+
         this.numAgents = numAgents;
         this.rows = rows;
         this.cols = cols;
 
-        this.grid = new Agent[rows][cols];
+        this.grid = new Space[rows][cols];
         this.population = new ArrayList<>(numAgents);
-        this.disease = new Disease(exposureDist, incubationPeriod, recoveryProb);
+        this.exposureDist = exposureDist;
+        this.disease = new Disease(recoveryProb, incubationPeriod, sicknessTime);
+
+        initGrid();
         initPopulation(sick);
         setUpPositions(population);
+
+        displayGUI.initAgents(population);
+    }
+
+    private void initGrid() {
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
+                grid[i][j] = new Space(exposureDist);
+            }
+        }
     }
 
     private void initPopulation(int sick) {
@@ -58,7 +77,13 @@ public class Population {
             int x = randomPos.nextInt(rows);
             int y = randomPos.nextInt(cols);
             agent.setPosition(x, y);
-            grid[x][y] = agent;
+            grid[x][y].addAgent(agent);
+        }
+
+        for (Agent agent : population) {
+            int x = agent.getXPosition();
+            int y = agent.getYPosition();
+            agent.setNeighbors(grid[x][y]);
         }
     }
 
@@ -71,13 +96,25 @@ public class Population {
             thread.start();
         }
 
+        AnimationTimer timer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                displayGUI.initAgents(population);
+            }
+        };
+        timer.start();
+
         while (!simulationEnd()) {
             if (!exceptionOccurred.get()) {
-            //fill
+                //fill
             } else {
                 throw new InterruptedException("The thread was interrupted");
             }
         }
+    }
+
+    public DisplayGUI getDisplayGUI() {
+        return displayGUI;
     }
 
     private boolean simulationEnd() {

@@ -4,13 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class Agent implements Runnable {
     private int x;
     private int y;
-    private int id;
+    private final int id;
     private State state;
     private Disease disease;
+    private long startTime;
     private List<Agent> neighbors;
     private BlockingQueue<Transmission> queue;
     public Agent(int id) {
@@ -21,9 +23,10 @@ public class Agent implements Runnable {
 
     public Agent(int id, Disease disease) {
         this.id = id;
+        this.startTime = System.currentTimeMillis();
         this.disease = disease;
         this.neighbors = new ArrayList<>();
-        this.queue = new LinkedBlockingQueue<>();
+        this.queue = new LinkedBlockingQueue<>(1);
     }
 
     public State getState() {
@@ -32,38 +35,69 @@ public class Agent implements Runnable {
     public void setState(State state) {
         this.state = state;
     }
-
+    public int getXPosition() {
+        return x;
+    }
+    public int getYPosition() {
+        return y;
+    }
     public void setPosition(int x, int y) {
         this.x = x;
         this.y = y;
     }
-
-    private void findNeighbors() {
-        neighbors.clear();
-
+    public void setNeighbors(Space space) {
+        neighbors.addAll(space.getAgents());
+        neighbors.remove(this);
     }
 
     private void sendTransmission() {
         for (Agent neighbor : neighbors) {
-            Transmission msg = new Transmission(state, disease);
-            neighbor.receiveTransmission(msg);
+            if (state == State.SICK) {
+                Transmission msg = new Transmission(state, disease);
+                System.out.println(this + " sent disease to " + neighbor);
+                neighbor.receiveTransmission(msg);
+            }
         }
     }
 
     private void receiveTransmission(Transmission msg) {
-        queue.offer(msg);
+        queue.add(msg);
+        System.out.println(this + " received disease");
     }
 
-    private void processTransmission(Transmission msg) {
+    private void processTransmission(Transmission msg) throws InterruptedException {
+        this.disease = msg.getDisease();
+
+        System.out.println(this + " is in the process of getting infected");
+        Thread.sleep(disease.getIncubationPeriod()* 1000L);
+        setState(State.SICK);
+        startTime = System.currentTimeMillis();
     }
 
+    private void tryRecovery() {
+        double attempt = ThreadLocalRandom.current().nextDouble(0, 1);
+        long sickTime = System.currentTimeMillis() - startTime;
+
+        if (attempt <= disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime()) {
+            setState(State.IMMUNE);
+            System.out.println(this + " has recovered");
+        } else {
+            setState(State.DEAD);
+            System.out.println(this + " has died");
+        }
+    }
     @Override
     public void run() {
         while(!Thread.currentThread().isInterrupted()) {
             try {
-                while (!queue.isEmpty()) {
-                    Transmission msg = queue.take();
-                    processTransmission(msg);
+                if (state == State.SICK) {
+                    sendTransmission();
+                    tryRecovery();
+                } else if (state == State.VULNERABLE) {
+                    while (!queue.isEmpty()) {
+                        Transmission msg = queue.take();
+                        processTransmission(msg);
+                    }
                 }
 
                 Thread.sleep(100);
@@ -72,5 +106,10 @@ public class Agent implements Runnable {
                 Thread.currentThread().interrupt();
             }
         }
+    }
+
+    @Override
+    public String toString() {
+        return "Agent " + id;
     }
 }
