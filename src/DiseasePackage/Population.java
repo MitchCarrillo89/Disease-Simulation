@@ -1,20 +1,25 @@
 package DiseasePackage;
 
 import javafx.animation.AnimationTimer;
+import javafx.scene.layout.Pane;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class Population {
+public class Population extends Pane {
     private final AtomicBoolean exceptionOccurred = new AtomicBoolean(false);
     private DisplayGUI displayGUI;
     private final int numAgents;
     private final int rows;
     private final int cols;
     private final int exposureDist;
-    private final Space[][] grid;
+    //private final Space[][] grid;
     private final List<Agent> population;
     private final Disease disease;
     public Population(int numAgents, int sick, int exposureDist, int incubationPeriod, double recoveryProb, int sicknessTime, int rows, int cols) {
@@ -32,25 +37,25 @@ public class Population {
         this.rows = rows;
         this.cols = cols;
 
-        this.grid = new Space[rows][cols];
+        //this.grid = new Space[rows][cols];
         this.population = new ArrayList<>(numAgents);
         this.exposureDist = exposureDist;
         this.disease = new Disease(recoveryProb, incubationPeriod, sicknessTime);
 
-        initGrid();
+        //initGrid();
         initPopulation(sick);
-        setUpPositions(population);
+        setUpPositions(population, displayGUI);
 
         displayGUI.initAgents(population);
     }
 
-    private void initGrid() {
-        for (int i = 0; i < rows; i++) {
-            for (int j = 0; j < cols; j++) {
-                grid[i][j] = new Space(exposureDist);
-            }
-        }
-    }
+//    private void initGrid() {
+//        for (int i = 0; i < rows; i++) {
+//            for (int j = 0; j < cols; j++) {
+//                grid[i][j] = new Space(exposureDist);
+//            }
+//        }
+//    }
 
     private void initPopulation(int sick) {
         int id = 1;
@@ -70,22 +75,54 @@ public class Population {
         }
     }
 
-    private void setUpPositions(List<Agent> population) {
+    public void setUpPositions(List<Agent> population, DisplayGUI displayGUI) {
         Random randomPos = new Random();
 
+        // Assign positions to agents
         for (Agent agent : population) {
             int x = randomPos.nextInt(rows);
             int y = randomPos.nextInt(cols);
             agent.setPosition(x, y);
-            grid[x][y].addAgent(agent);
+
+            // Create text element for agent ID
+            Text text = new Text(String.valueOf(agent.getID()));
+            text.setFill(Color.BLACK);
+            text.setFont(Font.font(17)); // Set font size as needed
+
+            // Position the text relative to the agent's position
+            double textX = x * 20; // Adjust the offset as needed
+            double textY = y * 25; // Adjust the offset as needed
+            text.setTranslateX(textX);
+            text.setTranslateY(textY);
+
+            // Add text to the DisplayGUI instance
+            displayGUI.getChildren().add(text);
         }
 
+        // Set neighbors for each agent based on proximity
         for (Agent agent : population) {
-            int x = agent.getXPosition();
-            int y = agent.getYPosition();
-            agent.setNeighbors(grid[x][y]);
+            List<Agent> neighboringAgents = new ArrayList<>();
+            for (Agent otherAgent : population) {
+                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist) {
+                    neighboringAgents.add(otherAgent);
+                }
+            }
+            agent.setNeighbors(neighboringAgents);
+            // Print the neighbors for the current agent
+            System.out.println("Agent " + agent.getID() + " neighbors: " + neighboringAgents);
         }
     }
+
+    //TODO Added this method
+    private double distance(Agent agent1, Agent agent2) {
+        int x1 = agent1.getXPosition();
+        int y1 = agent1.getYPosition();
+        int x2 = agent2.getXPosition();
+        int y2 = agent2.getYPosition();
+
+        return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+    }
+
 
     public void start() throws InterruptedException {
         List<Thread> threads = new ArrayList<>(numAgents);

@@ -45,33 +45,45 @@ public class Agent implements Runnable {
         this.x = x;
         this.y = y;
     }
-    public void setNeighbors(Space space) {
-        neighbors.addAll(space.getAgents());
-        neighbors.remove(this);
+
+    //TODO Changed from a grid to a list
+    public void setNeighbors(List<Agent> neighboringAgents) {
+        neighbors.addAll(neighboringAgents);
+        neighbors.remove(this); // Remove self from neighbors list
     }
 
     private void sendTransmission() {
-        for (Agent neighbor : neighbors) {
-            if (state == State.SICK) {
-                Transmission msg = new Transmission(state, disease);
-                System.out.println(this + " sent disease to " + neighbor);
-                neighbor.receiveTransmission(msg);
+        //TODO sync here
+        synchronized(this) {
+            for (Agent neighbor : neighbors) {
+                if (state == State.SICK) {
+                    Transmission msg = new Transmission(state, disease);
+                    System.out.println(this + " sent disease to " + neighbor);
+                    neighbor.receiveTransmission(msg);
+                }
             }
         }
     }
 
     private void receiveTransmission(Transmission msg) {
-        queue.add(msg);
-        System.out.println(this + " received disease");
+        //TODO sync here
+        synchronized(this) {
+            queue.add(msg);
+            System.out.println(this + " received disease");
+        }
     }
 
     private void processTransmission(Transmission msg) throws InterruptedException {
-        this.disease = msg.getDisease();
+        //TODO sync here
 
-        System.out.println(this + " is in the process of getting infected");
-        Thread.sleep(disease.getIncubationPeriod()* 1000L);
-        setState(State.SICK);
-        startTime = System.currentTimeMillis();
+        synchronized(this) {
+            this.disease = msg.getDisease();
+
+            System.out.println(this + " is in the process of getting infected");
+            Thread.sleep(disease.getIncubationPeriod() * 1000L);
+            setState(State.SICK);
+            startTime = System.currentTimeMillis();
+        }
     }
 
     private void tryRecovery() {
@@ -86,6 +98,8 @@ public class Agent implements Runnable {
             System.out.println(this + " has died");
         }
     }
+
+    int count = 0;
     @Override
     public void run() {
         while(!Thread.currentThread().isInterrupted()) {
@@ -105,8 +119,17 @@ public class Agent implements Runnable {
                 System.out.println("Thread was interrupted");
                 Thread.currentThread().interrupt();
             }
+            count++;
+            System.out.println("count is: "+count);
         }
     }
+
+
+    //TODO added to get ID to see what is in the circle
+    public int getID(){
+        return id;
+    }
+
 
     @Override
     public String toString() {
