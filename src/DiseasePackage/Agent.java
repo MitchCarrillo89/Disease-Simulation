@@ -102,6 +102,7 @@ public class Agent implements Runnable {
     int count = 0;
     @Override
     public void run() {
+        //System.out.println("Times through simulation: "+count);
         while(!Thread.currentThread().isInterrupted()) {
             try {
                 if (state == State.SICK) {
@@ -120,7 +121,7 @@ public class Agent implements Runnable {
                 Thread.currentThread().interrupt();
             }
             count++;
-            System.out.println("count is: "+count);
+            //System.out.println("count is: "+count);
         }
     }
 
