@@ -4,8 +4,6 @@ import javafx.geometry.Pos;
 import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
-import javafx.scene.text.Font;
-import javafx.scene.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,8 +13,8 @@ public class DisplayGUI extends GridPane {
 
     public DisplayGUI() {
         agents = new ArrayList<>();
-        //setMinSize(200, 200);
-        //setAlignment(Pos.CENTER);
+        setMinSize(200, 200);
+        setAlignment(Pos.CENTER);
     }
 
     public void initAgents(List<Agent> population) {
@@ -24,9 +22,8 @@ public class DisplayGUI extends GridPane {
         for (Agent agent : population) {
             int x = agent.getXPosition() * 25;
             int y = agent.getYPosition() * 25;
-            //System.out.println("Agent id: "+agent+" x:"+x+" y: "+y);
 
-            Circle circle = new Circle(x, y, 15);
+            Circle circle = new Circle(x, y, 25);
             circle.setTranslateX(x);
             circle.setTranslateY(y);
 
@@ -38,14 +35,8 @@ public class DisplayGUI extends GridPane {
                 circle.setFill(Color.GRAY);
             else
                 circle.setFill(Color.BLUE);
-
-
-
-            // Add circle and text to the scene
-            getChildren().addAll(circle);
-
-            // Add circle to the list of agents
             agents.add(circle);
+            add(circle, x, y);
         }
     }
 
