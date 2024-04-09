@@ -108,6 +108,7 @@ public class Agent implements Runnable {
         while(!Thread.currentThread().isInterrupted()) {
             try {
                 if (state == State.SICK) {
+                    Thread.sleep(disease.getIncubationPeriod() * 1000L);
                     sendTransmission();
                     tryRecovery();
                 } else if (state == State.VULNERABLE) {

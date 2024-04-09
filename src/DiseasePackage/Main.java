@@ -15,8 +15,8 @@ public class Main extends Application {
         Pane pane = new Pane();
         Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH, SCREEN_SIZE_HEIGHT);
 
-        Population population = new Population(50, 1, 3, 5,
-                0.65, 10, (SCREEN_SIZE_HEIGHT/27), (SCREEN_SIZE_WIDTH/27));
+        Population population = new Population(50, 5, 3, 5,
+                0.35, 10, (SCREEN_SIZE_HEIGHT/27), (SCREEN_SIZE_WIDTH/27));
 
         pane.getChildren().add(population.getDisplayGUI());
         primaryStage.setScene(scene);
