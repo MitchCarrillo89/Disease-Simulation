@@ -56,7 +56,7 @@ public class Agent implements Runnable {
         //TODO sync here
         synchronized(this) {
             for (Agent neighbor : neighbors) {
-                if (state == State.SICK) {
+                if (state == State.SICK && neighbor.getState() == State.VULNERABLE) {
                     Transmission msg = new Transmission(state, disease);
                     System.out.println(this + " sent disease to " + neighbor);
                     neighbor.receiveTransmission(msg);
@@ -83,6 +83,7 @@ public class Agent implements Runnable {
             Thread.sleep(disease.getIncubationPeriod() * 1000L);
             setState(State.SICK);
             startTime = System.currentTimeMillis();
+            //System.out.println("Print start time: "+startTime);
         }
     }
 
@@ -90,10 +91,11 @@ public class Agent implements Runnable {
         double attempt = ThreadLocalRandom.current().nextDouble(0, 1);
         long sickTime = System.currentTimeMillis() - startTime;
 
+        System.out.println(this+" is in recovery Method");
         if (attempt <= disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime()) {
             setState(State.IMMUNE);
             System.out.println(this + " has recovered");
-        } else {
+        } else if(sickTime >= disease.getSicknessTime() && state == State.SICK) {
             setState(State.DEAD);
             System.out.println(this + " has died");
         }

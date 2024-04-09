@@ -49,13 +49,6 @@ public class Population extends Pane {
         displayGUI.initAgents(population);
     }
 
-//    private void initGrid() {
-//        for (int i = 0; i < rows; i++) {
-//            for (int j = 0; j < cols; j++) {
-//                grid[i][j] = new Space(exposureDist);
-//            }
-//        }
-//    }
 
     private void initPopulation(int sick) {
         int id = 1;
