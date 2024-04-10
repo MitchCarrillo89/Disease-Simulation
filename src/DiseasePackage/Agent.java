@@ -7,8 +7,10 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class Agent implements Runnable {
-    private int x;
-    private int y;
+    private double x;
+    private double y;
+    private double xDir;
+    private double yDir;
     private final int id;
     private State state;
     private Disease disease;
@@ -26,7 +28,7 @@ public class Agent implements Runnable {
         this.startTime = System.currentTimeMillis();
         this.disease = disease;
         this.neighbors = new ArrayList<>();
-        this.queue = new LinkedBlockingQueue<>(1);
+        this.queue = new LinkedBlockingQueue<>();
     }
 
     public State getState() {
@@ -35,15 +37,33 @@ public class Agent implements Runnable {
     public void setState(State state) {
         this.state = state;
     }
-    public int getXPosition() {
+    public double getXPosition() {
         return x;
     }
-    public int getYPosition() {
+    public double getYPosition() {
         return y;
     }
-    public void setPosition(int x, int y) {
+    public double getXDir() {
+        return xDir;
+    }
+    public double getYDir() {
+        return yDir;
+    }
+
+    public void setPosition(double x, double y) {
         this.x = x;
         this.y = y;
+    }
+    public void setDir(double xDir, double yDir) {
+        this.xDir = xDir;
+        this.yDir = yDir;
+    }
+
+    public void reverseXDir() {
+        this.xDir = -xDir;
+    }
+    public void reverseYDir() {
+        this.yDir = -yDir;
     }
 
     //TODO Changed from a grid to a list
@@ -56,7 +76,7 @@ public class Agent implements Runnable {
         //TODO sync here
         synchronized(this) {
             for (Agent neighbor : neighbors) {
-                if (state == State.SICK) {
+                if (state == State.SICK && neighbor.getState() == State.VULNERABLE) {
                     Transmission msg = new Transmission(state, disease);
                     System.out.println(this + " sent disease to " + neighbor);
                     neighbor.receiveTransmission(msg);
@@ -75,14 +95,15 @@ public class Agent implements Runnable {
 
     private void processTransmission(Transmission msg) throws InterruptedException {
         //TODO sync here
-
         synchronized(this) {
-            this.disease = msg.getDisease();
-
-            System.out.println(this + " is in the process of getting infected");
-            Thread.sleep(disease.getIncubationPeriod() * 1000L);
-            setState(State.SICK);
-            startTime = System.currentTimeMillis();
+            if (disease == null) {
+                this.disease = msg.getDisease();
+                System.out.println(this + " is in the process of getting infected");
+                Thread.sleep(disease.getIncubationPeriod() * 1000L);
+                setState(State.SICK);
+                System.out.println(this + " is infected");
+                startTime = System.currentTimeMillis();
+            }
         }
     }
 
@@ -90,25 +111,25 @@ public class Agent implements Runnable {
         double attempt = ThreadLocalRandom.current().nextDouble(0, 1);
         long sickTime = System.currentTimeMillis() - startTime;
 
-        if (attempt <= disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime()) {
+        if (attempt <= disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime() * 1000L) {
             setState(State.IMMUNE);
             System.out.println(this + " has recovered");
-        } else {
+        } else if (sickTime >= disease.getSicknessTime() * 1000L){
             setState(State.DEAD);
             System.out.println(this + " has died");
         }
     }
 
-    int count = 0;
     @Override
     public void run() {
-        //System.out.println("Times through simulation: "+count);
         while(!Thread.currentThread().isInterrupted()) {
             try {
                 if (state == State.SICK) {
-                    sendTransmission();
+                    Thread.sleep(disease.getIncubationPeriod() * 1000L);
                     tryRecovery();
-                } else if (state == State.VULNERABLE) {
+                    sendTransmission();
+                }
+                if (state == State.VULNERABLE) {
                     while (!queue.isEmpty()) {
                         Transmission msg = queue.take();
                         processTransmission(msg);
@@ -120,8 +141,6 @@ public class Agent implements Runnable {
                 System.out.println("Thread was interrupted");
                 Thread.currentThread().interrupt();
             }
-            count++;
-            //System.out.println("count is: "+count);
         }
     }
 
@@ -130,7 +149,6 @@ public class Agent implements Runnable {
     public int getID(){
         return id;
     }
-
 
     @Override
     public String toString() {

@@ -15,18 +15,17 @@ public class DisplayGUI extends GridPane {
 
     public DisplayGUI() {
         agents = new ArrayList<>();
-        //setMinSize(200, 200);
-        //setAlignment(Pos.CENTER);
     }
 
-    public void initAgents(List<Agent> population) {
+    public void updateAgents(List<Agent> population) {
         agents.clear();
-        for (Agent agent : population) {
-            int x = agent.getXPosition() * 25;
-            int y = agent.getYPosition() * 25;
-            //System.out.println("Agent id: "+agent+" x:"+x+" y: "+y);
+        getChildren().clear();
 
-            Circle circle = new Circle(x, y, 15);
+        for (Agent agent : population) {
+            double x = agent.getXPosition() * 25;
+            double y = agent.getYPosition() * 25;
+
+            Circle circle = new Circle(x, y, 10);
             circle.setTranslateX(x);
             circle.setTranslateY(y);
 
@@ -38,8 +37,6 @@ public class DisplayGUI extends GridPane {
                 circle.setFill(Color.GRAY);
             else
                 circle.setFill(Color.BLUE);
-
-
 
             // Add circle and text to the scene
             getChildren().addAll(circle);

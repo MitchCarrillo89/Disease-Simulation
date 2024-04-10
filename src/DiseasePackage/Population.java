@@ -2,10 +2,6 @@ package DiseasePackage;
 
 import javafx.animation.AnimationTimer;
 import javafx.scene.layout.Pane;
-import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.Text;
-
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,48 +10,41 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Population extends Pane {
     private final AtomicBoolean exceptionOccurred = new AtomicBoolean(false);
-    private DisplayGUI displayGUI;
+    private final DisplayGUI displayGUI;
     private final int numAgents;
-    private final int rows;
-    private final int cols;
+    private final int width;
+    private final int height;
     private final int exposureDist;
-    //private final Space[][] grid;
     private final List<Agent> population;
+    private final List<Agent> sick;
+    private final List<Agent> healthy;
     private final Disease disease;
-    public Population(int numAgents, int sick, int exposureDist, int incubationPeriod, double recoveryProb, int sicknessTime, int rows, int cols) {
+    public Population(int numAgents, int sick, int exposureDist, int incubationPeriod, double recoveryProb, int sicknessTime, int width, int height) {
         if (numAgents <= 0) {
             throw new IllegalArgumentException("Population must be greater than 0!");
-        } else if (rows <= 0) {
-            throw new IllegalArgumentException("Number of rows must be greater than 0");
-        } else if (cols <= 0) {
-            throw new IllegalArgumentException("Number of columns must be greater than 0");
+        } else if (width <= 0) {
+            throw new IllegalArgumentException("Width must be greater than 0");
+        } else if (height <= 0) {
+            throw new IllegalArgumentException("Height must be greater than 0");
         }
 
         this.displayGUI = new DisplayGUI();
-
         this.numAgents = numAgents;
-        this.rows = rows;
-        this.cols = cols;
+        this.width = width;
+        this.height = height;
 
-        //this.grid = new Space[rows][cols];
         this.population = new ArrayList<>(numAgents);
+        this.sick = new ArrayList<>();
+        this.healthy = new ArrayList<>();
         this.exposureDist = exposureDist;
         this.disease = new Disease(recoveryProb, incubationPeriod, sicknessTime);
 
-        //initGrid();
+
         initPopulation(sick);
         setUpPositions(population, displayGUI);
 
-        displayGUI.initAgents(population);
+        displayGUI.updateAgents(population);
     }
-
-//    private void initGrid() {
-//        for (int i = 0; i < rows; i++) {
-//            for (int j = 0; j < cols; j++) {
-//                grid[i][j] = new Space(exposureDist);
-//            }
-//        }
-//    }
 
     private void initPopulation(int sick) {
         int id = 1;
@@ -64,6 +53,7 @@ public class Population extends Pane {
             Agent newAgent = new Agent(id);
             newAgent.setState(State.VULNERABLE);
             population.add(newAgent);
+            healthy.add(newAgent);
             id++;
         }
 
@@ -71,6 +61,7 @@ public class Population extends Pane {
             Agent sickAgent = new Agent(id, disease);
             sickAgent.setState(State.SICK);
             population.add(sickAgent);
+            this.sick.add(sickAgent);
             id++;
         }
     }
@@ -80,23 +71,13 @@ public class Population extends Pane {
 
         // Assign positions to agents
         for (Agent agent : population) {
-            int x = randomPos.nextInt(rows);
-            int y = randomPos.nextInt(cols);
+            double x = randomPos.nextDouble(width/30);
+            double y = randomPos.nextDouble(height/30);
             agent.setPosition(x, y);
 
-            // Create text element for agent ID
-            Text text = new Text(String.valueOf(agent.getID()));
-            text.setFill(Color.BLACK);
-            text.setFont(Font.font(17)); // Set font size as needed
-
-            // Position the text relative to the agent's position
-            double textX = x * 20; // Adjust the offset as needed
-            double textY = y * 25; // Adjust the offset as needed
-            text.setTranslateX(textX);
-            text.setTranslateY(textY);
-
-            // Add text to the DisplayGUI instance
-            displayGUI.getChildren().add(text);
+            double xDir = 0.00125;
+            double yDir = 0.00125;
+            agent.setDir(xDir, yDir);
         }
 
         // Set neighbors for each agent based on proximity
@@ -108,21 +89,42 @@ public class Population extends Pane {
                 }
             }
             agent.setNeighbors(neighboringAgents);
-            // Print the neighbors for the current agent
-            System.out.println("Agent " + agent.getID() + " neighbors: " + neighboringAgents);
         }
     }
 
     //TODO Added this method
     private double distance(Agent agent1, Agent agent2) {
-        int x1 = agent1.getXPosition();
-        int y1 = agent1.getYPosition();
-        int x2 = agent2.getXPosition();
-        int y2 = agent2.getYPosition();
+        double x1 = agent1.getXPosition();
+        double y1 = agent1.getYPosition();
+        double x2 = agent2.getXPosition();
+        double y2 = agent2.getYPosition();
 
         return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
     }
 
+    private void move() {
+        Random random = new Random();
+
+        for (Agent agent: population) {
+            double x = agent.getXPosition();
+            double y = agent.getYPosition();
+
+            double xDir = agent.getXDir();
+            double yDir = agent.getYDir();
+
+            if (x + xDir < 0 || x + xDir > width/30) {
+                agent.reverseXDir();
+            }
+
+            if (y + yDir < 0 || y + yDir > height/30) {
+                agent.reverseYDir();
+            }
+
+            x += agent.getXDir();
+            y += agent.getYDir();
+            agent.setPosition(x, y);
+        }
+    }
 
     public void start() throws InterruptedException {
         List<Thread> threads = new ArrayList<>(numAgents);
@@ -133,14 +135,6 @@ public class Population extends Pane {
             thread.start();
         }
 
-        AnimationTimer timer = new AnimationTimer() {
-            @Override
-            public void handle(long now) {
-                displayGUI.initAgents(population);
-            }
-        };
-        timer.start();
-
         while (!simulationEnd()) {
             if (!exceptionOccurred.get()) {
                 //fill
@@ -150,19 +144,61 @@ public class Population extends Pane {
         }
     }
 
-    public DisplayGUI getDisplayGUI() {
-        return displayGUI;
-    }
-
     private boolean simulationEnd() {
         int healthy = 0;
         int dead = 0;
+
         for (Agent agent : population) {
             if (agent.getState() == State.DEAD)
                 dead++;
             else if (agent.getState() == State.VULNERABLE)
                 healthy++;
         }
+
+        if (healthy == population.size())
+            return true;
+        else if (dead == population.size())
+            return true;
         return true;
+    }
+
+    public void updateSick() {
+        for (Agent agent : population) {
+            if (agent.getState() == State.SICK && !sick.contains(agent))
+                sick.add(agent);
+            if (agent.getState() != State.SICK)
+                sick.remove(agent);
+        }
+    }
+
+    public void updateHealthy() {
+        for (Agent agent : population) {
+            if (agent.getState() == State.SICK)
+                healthy.remove(agent);
+            if (agent.getState() == State.IMMUNE && !healthy.contains(agent))
+                healthy.add(agent);
+        }
+    }
+
+    public void updateNeighbors() {
+
+    }
+
+    public void updatePopulation() {
+        move();
+        updateSick();
+        updateHealthy();
+        displayGUI.updateAgents(population);
+    }
+    public DisplayGUI getDisplayGUI() {
+        return displayGUI;
+    }
+
+    public int getSick() {
+        return sick.size();
+    }
+
+    public int getHealthy() {
+        return healthy.size();
     }
 }
