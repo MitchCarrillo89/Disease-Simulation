@@ -1,6 +1,5 @@
 package DiseasePackage;
 
-import javafx.animation.AnimationTimer;
 import javafx.scene.layout.Pane;
 
 import java.util.ArrayList;
@@ -19,7 +18,7 @@ public class Population extends Pane {
     private final List<Agent> sick;
     private final List<Agent> healthy;
     private final Disease disease;
-    public Population(int numAgents, int sick, int exposureDist, int incubationPeriod, double recoveryProb, int sicknessTime, int width, int height) {
+    public Population(int numAgents, int sick, int immune, int exposureDist, int incubationPeriod, double recoveryProb, int sicknessTime, int width, int height) {
         if (numAgents <= 0) {
             throw new IllegalArgumentException("Population must be greater than 0!");
         } else if (width <= 0) {
@@ -40,16 +39,16 @@ public class Population extends Pane {
         this.disease = new Disease(recoveryProb, incubationPeriod, sicknessTime);
 
 
-        initPopulation(sick);
+        initPopulation(sick, immune);
         setUpPositions(population, displayGUI);
 
         displayGUI.updateAgents(population);
     }
 
-    private void initPopulation(int sick) {
+    private void initPopulation(int sick, int immune) {
         int id = 1;
 
-        for (int i = 0; i < numAgents-sick; i++) {
+        for (int i = 0; i < numAgents-sick-immune; i++) {
             Agent newAgent = new Agent(id);
             newAgent.setState(State.VULNERABLE);
             population.add(newAgent);
@@ -62,6 +61,13 @@ public class Population extends Pane {
             sickAgent.setState(State.SICK);
             population.add(sickAgent);
             this.sick.add(sickAgent);
+            id++;
+        }
+
+        for (int i = 0; i < immune; i++) {
+            Agent immuneAgent = new Agent(id);
+            immuneAgent.setState(State.IMMUNE);
+            population.add(immuneAgent);
             id++;
         }
     }
@@ -90,6 +96,16 @@ public class Population extends Pane {
             }
             agent.setNeighbors(neighboringAgents);
         }
+
+        for (Agent agent : population) {
+            List<Agent> closeContact = new ArrayList<>();
+            for (Agent other : population) {
+                if (agent != other && distance(agent, other) <= 0) {
+                    closeContact.add(other);
+                }
+            }
+            agent.setVictims(closeContact);
+        }
     }
 
     //TODO Added this method
@@ -101,6 +117,7 @@ public class Population extends Pane {
 
         return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
     }
+
 
     private void move() {
         Random random = new Random();
@@ -181,13 +198,34 @@ public class Population extends Pane {
     }
 
     public void updateNeighbors() {
+        for (Agent agent : population) {
+            List<Agent> neighboringAgents = new ArrayList<>();
+            for (Agent otherAgent : population) {
+                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist) {
+                    neighboringAgents.add(otherAgent);
+                }
+            }
+            agent.setNeighbors(neighboringAgents);
+        }
+    }
 
+    private void updateCloseContact() {
+        for (Agent agent : population) {
+            List<Agent> closeContact = new ArrayList<>();
+            for (Agent other : population) {
+                if (agent != other && distance(agent, other) <= 0) {
+                    closeContact.add(other);
+                }
+            }
+            agent.setVictims(closeContact);
+        }
     }
 
     public void updatePopulation() {
         move();
         updateSick();
         updateHealthy();
+        updateNeighbors();
         displayGUI.updateAgents(population);
     }
     public DisplayGUI getDisplayGUI() {

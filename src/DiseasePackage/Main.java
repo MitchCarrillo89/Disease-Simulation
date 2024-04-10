@@ -21,8 +21,8 @@ public class Main extends Application {
         Pane pane = new Pane();
         Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH, SCREEN_SIZE_HEIGHT);
 
-        Population population = new Population(50, 5, 5, 5,
-                0.5, 10, SCREEN_SIZE_WIDTH, SCREEN_SIZE_HEIGHT);
+        Population population = new Population(50, 5, 1, 5, 5,
+                0.85, 10, SCREEN_SIZE_WIDTH, SCREEN_SIZE_HEIGHT);
 
         NumberAxis xAxis = new NumberAxis();
         NumberAxis yAxis = new NumberAxis();
@@ -70,7 +70,7 @@ public class Main extends Application {
         healthy.getData().add(new XYChart.Data<>(elapsed, numHealthy));
     }
     public static void main(String[] args) {
-        /*if (args[0] == null) {
+        if (args[0] == null) {
             System.out.println("Please input a file name");
             return;
         }
@@ -78,7 +78,7 @@ public class Main extends Application {
         String file = args[0];
         Parser parser = new Parser();
         parser.readConfigFile(file);
-        */
+
         launch(args);
     }
 }

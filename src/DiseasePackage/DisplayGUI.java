@@ -35,8 +35,10 @@ public class DisplayGUI extends GridPane {
                 circle.setFill(Color.GREEN);
             else if (agent.getState() == State.DEAD)
                 circle.setFill(Color.GRAY);
-            else
+            else if (agent.getState() == State.IMMUNE)
                 circle.setFill(Color.BLUE);
+            else
+                circle.setFill(Color.PALETURQUOISE);
 
             // Add circle and text to the scene
             getChildren().addAll(circle);

@@ -68,6 +68,9 @@ public class Parser {
             int sickAgent = Integer.parseInt(info.get(6));
             System.out.println("Number of initial sick: " + sickAgent);
 
+            int immuneAgent = Integer.parseInt(info.get(7));
+            System.out.println("Number of initial immune: " + immuneAgent);
+
         } catch (Exception e) {
             System.out.println("Unrecognized config file specification");
         }

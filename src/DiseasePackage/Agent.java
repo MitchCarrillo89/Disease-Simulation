@@ -15,11 +15,14 @@ public class Agent implements Runnable {
     private State state;
     private Disease disease;
     private long startTime;
+    private long deadTime;
     private List<Agent> neighbors;
+    private List<Agent> victims;
     private BlockingQueue<Transmission> queue;
     public Agent(int id) {
         this.id = id;
         this.neighbors = new ArrayList<>();
+        this.victims = new ArrayList<>();
         this.queue = new LinkedBlockingQueue<>();
     }
 
@@ -28,6 +31,7 @@ public class Agent implements Runnable {
         this.startTime = System.currentTimeMillis();
         this.disease = disease;
         this.neighbors = new ArrayList<>();
+        this.victims = new ArrayList<>();
         this.queue = new LinkedBlockingQueue<>();
     }
 
@@ -72,6 +76,10 @@ public class Agent implements Runnable {
         neighbors.remove(this); // Remove self from neighbors list
     }
 
+    public void setVictims(List<Agent> closeContact) {
+        victims.addAll(closeContact);
+        victims.remove(this);
+    }
     private void sendTransmission() {
         //TODO sync here
         synchronized(this) {
@@ -82,6 +90,14 @@ public class Agent implements Runnable {
                     neighbor.receiveTransmission(msg);
                 }
             }
+
+            for (Agent victim : victims) {
+                if (state == State.UNDEAD && victim.getState() != State.UNDEAD) {
+                    Transmission msg = new Transmission("brain-controlling parasite");
+                    System.out.println(this + " spread brain-controlling parasite to " + victim);
+                    victim.receiveTransmission(msg);
+                }
+            }
         }
     }
 
@@ -89,7 +105,13 @@ public class Agent implements Runnable {
         //TODO sync here
         synchronized(this) {
             queue.add(msg);
-            System.out.println(this + " received disease");
+            if (msg.getParasite() != null) {
+                System.out.println(this + " received brain-controlling parasite");
+                state = State.UNDEAD;
+            }
+            if (msg.getDisease() != null) {
+                System.out.println(this + " received disease");
+            }
         }
     }
 
@@ -117,6 +139,17 @@ public class Agent implements Runnable {
         } else if (sickTime >= disease.getSicknessTime() * 1000L){
             setState(State.DEAD);
             System.out.println(this + " has died");
+            deadTime = System.currentTimeMillis();
+        }
+    }
+
+    private void tryRevive() {
+        double attempt = ThreadLocalRandom.current().nextDouble(0, 1);
+        long elapsedDeadTime = System.currentTimeMillis() - deadTime;
+
+        if (attempt <= 0.3 && elapsedDeadTime > 1000L) {
+            setState(State.UNDEAD);
+            System.out.println(this + "'s body is claimed by a brain-controlling parasite");
         }
     }
 
@@ -124,6 +157,9 @@ public class Agent implements Runnable {
     public void run() {
         while(!Thread.currentThread().isInterrupted()) {
             try {
+                if (state == State.UNDEAD) {
+                    sendTransmission();
+                }
                 if (state == State.SICK) {
                     Thread.sleep(disease.getIncubationPeriod() * 1000L);
                     tryRecovery();
@@ -134,6 +170,10 @@ public class Agent implements Runnable {
                         Transmission msg = queue.take();
                         processTransmission(msg);
                     }
+                }
+
+                if (state == State.DEAD) {
+                    tryRevive();
                 }
 
                 Thread.sleep(100);

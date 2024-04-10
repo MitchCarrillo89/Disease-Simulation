@@ -1,7 +1,5 @@
 package DiseasePackage;
 
-import java.util.Objects;
-
 public class Disease {
     private final double recoveryProbability;
     private final int incubationPeriod;
@@ -11,6 +9,7 @@ public class Disease {
         this.incubationPeriod = incubationPeriod;
         this.sicknessTime = sicknessTime;
     }
+
 
     public double getRecoveryProbability() {
         return recoveryProbability;
