@@ -7,14 +7,17 @@ import javafx.scene.chart.AreaChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-
 
 
 public class Main extends Application {
     private long startTime;
     private Population population;
+    private boolean isPaused = false;
+
     @Override
     public void start(Stage primaryStage) throws InterruptedException {
         int SCREEN_SIZE_WIDTH = 500;
@@ -56,13 +59,25 @@ public class Main extends Application {
 
         pane.getChildren().add(population.getDisplayGUI());
 
-        //Button pause = new Button("pause");
+        VBox buttons = new VBox();
+        Button pause = new Button("pause");
         Button restart = new Button("restart");
 
-        //pause.setOnMouseClicked(event -> handlePause());
-        restart.setOnMouseClicked(event -> handleRestart());
+        pause.setOnMouseClicked(event -> {
+            handlePause(population);
 
-        pane.getChildren().addAll(restart);
+        });
+
+        restart.setOnMouseClicked(event -> {
+            try {
+                handleRestart(sick, healthy, population);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        buttons.getChildren().addAll(pause, restart);
+        pane.getChildren().addAll(buttons);
 
         primaryStage.setScene(scene);
         primaryStage.setTitle("disease simulation");
@@ -79,25 +94,42 @@ public class Main extends Application {
             }
         };
         timer.start();
+
+        primaryStage.setOnCloseRequest(e -> {
+            population.stop();
+            primaryStage.close();
+        });
     }
 
     private void updateData(XYChart.Series<Number, Number> sick, XYChart.Series<Number, Number> healthy, Population population) {
-        int numSick = population.getSick();
-        int numHealthy = population.getHealthy();
+        if (!isPaused) {
+            int numSick = population.getSick();
+            int numHealthy = population.getHealthy();
 
-        long currentTime = System.currentTimeMillis();
-        double elapsed = (currentTime - startTime) / 2000.0;
+            long currentTime = System.currentTimeMillis();
+            double elapsed = (currentTime - startTime) / 2000.0;
 
-        sick.getData().add(new XYChart.Data<>(elapsed, numSick));
-        healthy.getData().add(new XYChart.Data<>(elapsed, numHealthy));
+            sick.getData().add(new XYChart.Data<>(elapsed, numSick));
+            healthy.getData().add(new XYChart.Data<>(elapsed, numHealthy));
+        }
     }
 
-    private void handlePause() {
-
+    private void handlePause(Population population) {
+        if (isPaused) {
+            isPaused = false;
+            population.resume();
+        } else {
+            isPaused = true;
+            population.pause();
+        }
     }
 
-    private void handleRestart() {
+    private void handleRestart(XYChart.Series<Number, Number> sick, XYChart.Series<Number, Number> healthy, Population population) throws InterruptedException {
+        sick.getData().clear();
+        healthy.getData().clear();
 
+        population.reset();
+        startTime = System.currentTimeMillis();
     }
     public static void main(String[] args) {
         launch(args);

@@ -1,5 +1,6 @@
 package DiseasePackage;
 
+import javafx.application.Platform;
 import javafx.scene.layout.Pane;
 
 import java.util.ArrayList;
@@ -8,17 +9,23 @@ import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Population extends Pane {
-    private final AtomicBoolean exceptionOccurred = new AtomicBoolean(false);
+    private final AtomicBoolean running = new AtomicBoolean(false);
+    private final Object lock = new Object();
     private final DisplayGUI displayGUI;
     private final AgentHistory agentHistory;
+    private List<Thread> threads;
     private final int numAgents;
+    private final int sickAgents;
+    private final int immuneAgents;
     private final int width;
     private final int height;
     private final int exposureDist;
     private final List<Agent> population;
     private final List<Agent> sick;
+    private final List<Agent> immune;
     private final List<Agent> healthy;
     private final Disease disease;
+    private boolean isPaused;
     public Population(int numAgents, int sick, int immune, int exposureDist, int incubationPeriod, double recoveryProb, int sicknessTime, int width, int height) {
         if (numAgents <= 0) {
             throw new IllegalArgumentException("Population must be greater than 0!");
@@ -32,17 +39,23 @@ public class Population extends Pane {
         this.agentHistory = new AgentHistory();
 
         this.numAgents = numAgents;
+        this.sickAgents = sick;
+        this.immuneAgents = immune;
+
+        this.threads = new ArrayList<>(numAgents);
         this.width = width;
         this.height = height;
 
         this.population = new ArrayList<>(numAgents);
-        this.sick = new ArrayList<>();
+        this.sick = new ArrayList<>(sickAgents);
+        this.immune = new ArrayList<>(immuneAgents);
         this.healthy = new ArrayList<>();
         this.exposureDist = exposureDist;
         this.disease = new Disease(recoveryProb, incubationPeriod, sicknessTime);
 
+        this.isPaused = false;
 
-        initPopulation(sick, immune);
+        initPopulation(sickAgents, immuneAgents);
         setUpPositions(population);
 
         displayGUI.initAgents(population);
@@ -125,30 +138,30 @@ public class Population extends Pane {
     private void move() {
         Random random = new Random();
 
-        for (Agent agent: population) {
-            double x = agent.getXPosition();
-            double y = agent.getYPosition();
+        if (!isPaused) {
+            for (Agent agent : population) {
+                double x = agent.getXPosition();
+                double y = agent.getYPosition();
 
-            double xDir = agent.getXDir();
-            double yDir = agent.getYDir();
+                double xDir = agent.getXDir();
+                double yDir = agent.getYDir();
 
-            if (x + xDir < 0 || x + xDir > width/30) {
-                agent.reverseXDir();
+                if (x + xDir < 0 || x + xDir > width / 30) {
+                    agent.reverseXDir();
+                }
+
+                if (y + yDir < 0 || y + yDir > height / 30) {
+                    agent.reverseYDir();
+                }
+
+                x += agent.getXDir();
+                y += agent.getYDir();
+                agent.setPosition(x, y);
             }
-
-            if (y + yDir < 0 || y + yDir > height/30) {
-                agent.reverseYDir();
-            }
-
-            x += agent.getXDir();
-            y += agent.getYDir();
-            agent.setPosition(x, y);
         }
     }
 
     public void start() throws InterruptedException {
-        List<Thread> threads = new ArrayList<>(numAgents);
-
         for (Agent agent : population) {
             Thread thread = new Thread(agent);
             threads.add(thread);
@@ -156,12 +169,55 @@ public class Population extends Pane {
         }
 
         while (!simulationEnd()) {
-            if (!exceptionOccurred.get()) {
-                //fill
+            if (!running.get()) {
+                try {
+                    running.wait();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new InterruptedException("The thread was interrupted");
+                }
             } else {
-                throw new InterruptedException("The thread was interrupted");
+                //throw new InterruptedException("The thread was interrupted");
             }
         }
+    }
+
+    public void stop() {
+        running.set(false);
+        for (Thread thread : threads) {
+            thread.interrupt();
+        }
+    }
+
+    public void pause() {
+        running.set(false);
+        isPaused = true;
+    }
+
+    public void resume() {
+        running.set(true);
+        Platform.runLater(() -> {
+            synchronized (lock) {
+                lock.notifyAll();
+                isPaused = false;
+            }
+        });
+    }
+
+    public void reset() throws InterruptedException {
+        running.set(false);
+        for (Thread thread : threads) {
+            thread.interrupt();
+        }
+
+        population.clear();
+        sick.clear();
+        healthy.clear();
+
+        initPopulation(sickAgents, immuneAgents);
+        setUpPositions(population);
+        displayGUI.initAgents(population);
+        start();
     }
 
     private boolean simulationEnd() {
