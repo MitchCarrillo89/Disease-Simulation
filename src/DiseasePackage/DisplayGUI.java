@@ -1,23 +1,25 @@
 package DiseasePackage;
 
-import javafx.geometry.Pos;
-import javafx.scene.layout.GridPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
-import javafx.scene.text.Font;
-import javafx.scene.text.Text;
 
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-public class DisplayGUI extends GridPane {
-    private List<Circle> agents;
+public class DisplayGUI extends StackPane {
+    private Map<Agent, Circle> agents;
+    private Map<Agent, Circle> sick;
+    private boolean increaseOpacity = true;
+    private final double increment = 0.009;
 
     public DisplayGUI() {
-        agents = new ArrayList<>();
+        agents = new HashMap<>();
+        sick = new HashMap<>();
     }
 
-    public void updateAgents(List<Agent> population) {
+    public void initAgents(List<Agent> population) {
         agents.clear();
         getChildren().clear();
 
@@ -29,23 +31,100 @@ public class DisplayGUI extends GridPane {
             circle.setTranslateX(x);
             circle.setTranslateY(y);
 
-            if (agent.getState() == State.SICK)
-                circle.setFill(Color.RED);
-            else if (agent.getState() == State.VULNERABLE)
-                circle.setFill(Color.GREEN);
-            else if (agent.getState() == State.DEAD)
-                circle.setFill(Color.GRAY);
-            else if (agent.getState() == State.IMMUNE)
-                circle.setFill(Color.BLUE);
-            else
-                circle.setFill(Color.PALETURQUOISE);
+            setColor(agent, circle);
 
-            // Add circle and text to the scene
+            if (agent.getState() == State.SICK)
+                setExposureRadii(agent);
+
+            // Add circle to the scene
             getChildren().addAll(circle);
 
-            // Add circle to the list of agents
-            agents.add(circle);
+            // Add circle to the map of agents
+            agents.put(agent, circle);
         }
     }
 
+    public void updateAgents(List<Agent> population) {
+        for (Agent agent : population) {
+            double x = agent.getXPosition() * 25;
+            double y = agent.getYPosition() * 25;
+
+            if (agent.getState() == State.SICK && !sick.containsKey(agent))
+                setExposureRadii(agent);
+
+            Circle exposure = sick.get(agent);
+            if (agent.getState() != State.SICK) {
+                sick.remove(agent);
+                getChildren().remove(exposure);
+            }
+            if (exposure != null) {
+                blink(exposure);
+                exposure.setTranslateX(x);
+                exposure.setTranslateY(y);
+            }
+
+            Circle circle = agents.get(agent);
+            if (circle != null) {
+                setColor(agent, circle);
+                circle.setTranslateX(x);
+                circle.setTranslateY(y);
+            }
+        }
+    }
+
+    private void setColor(Agent agent, Circle circle) {
+        if (agent.getState() == State.SICK) {
+            circle.setFill(Color.RED);
+        } else if (agent.getState() == State.VULNERABLE)
+            circle.setFill(Color.GREEN);
+        else if (agent.getState() == State.DEAD)
+            circle.setFill(Color.GRAY);
+        else if (agent.getState() == State.IMMUNE)
+            circle.setFill(Color.BLUE);
+        else
+            circle.setFill(Color.PALETURQUOISE);
+    }
+
+    private void setExposureRadii(Agent agent) {
+        double x = agent.getXPosition() * 25;
+        double y = agent.getYPosition() * 25;
+
+        double exposureRadius = 10 + 5;
+
+        Circle exposure = new Circle(x, y, exposureRadius);
+        exposure.setTranslateX(x);
+        exposure.setTranslateY(y);
+
+        exposure.setStroke(Color.DARKRED);
+        exposure.setFill(null);
+        exposure.setOpacity(1);
+
+        getChildren().add(exposure);
+        sick.put(agent, exposure);
+    }
+
+    private void blink(Circle circle) {
+        double currentOpacity = circle.getOpacity();
+
+        double newOpacity;
+
+        if (increaseOpacity) {
+            newOpacity = currentOpacity + increment;
+            if (newOpacity >= 1.0) {
+                newOpacity = 1.0;
+                increaseOpacity = false;
+            } else {
+                newOpacity = currentOpacity + increment;
+            }
+        } else {
+            newOpacity = currentOpacity - increment;
+            if (newOpacity <= 0.0) {
+                newOpacity = 0.0;
+                increaseOpacity = true;
+            } else {
+                newOpacity = currentOpacity - increment;
+            }
+        }
+        circle.setOpacity(newOpacity);
+    }
 }

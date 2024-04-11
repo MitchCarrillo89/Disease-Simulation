@@ -41,6 +41,9 @@ public class Agent implements Runnable {
     public void setState(State state) {
         this.state = state;
     }
+    public Disease getDisease() {
+        return disease;
+    }
     public double getXPosition() {
         return x;
     }

@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class Population extends Pane {
     private final AtomicBoolean exceptionOccurred = new AtomicBoolean(false);
     private final DisplayGUI displayGUI;
+    private final AgentHistory agentHistory;
     private final int numAgents;
     private final int width;
     private final int height;
@@ -28,6 +29,8 @@ public class Population extends Pane {
         }
 
         this.displayGUI = new DisplayGUI();
+        this.agentHistory = new AgentHistory();
+
         this.numAgents = numAgents;
         this.width = width;
         this.height = height;
@@ -40,9 +43,9 @@ public class Population extends Pane {
 
 
         initPopulation(sick, immune);
-        setUpPositions(population, displayGUI);
+        setUpPositions(population);
 
-        displayGUI.updateAgents(population);
+        displayGUI.initAgents(population);
     }
 
     private void initPopulation(int sick, int immune) {
@@ -72,7 +75,7 @@ public class Population extends Pane {
         }
     }
 
-    public void setUpPositions(List<Agent> population, DisplayGUI displayGUI) {
+    public void setUpPositions(List<Agent> population) {
         Random randomPos = new Random();
 
         // Assign positions to agents
@@ -81,8 +84,8 @@ public class Population extends Pane {
             double y = randomPos.nextDouble(height/30);
             agent.setPosition(x, y);
 
-            double xDir = 0.00125;
-            double yDir = 0.00125;
+            double xDir = 0.0125;
+            double yDir = 0.0125;
             agent.setDir(xDir, yDir);
         }
 
@@ -100,7 +103,7 @@ public class Population extends Pane {
         for (Agent agent : population) {
             List<Agent> closeContact = new ArrayList<>();
             for (Agent other : population) {
-                if (agent != other && distance(agent, other) <= 0) {
+                if (agent != other && distance(agent, other) <= 1) {
                     closeContact.add(other);
                 }
             }
@@ -213,7 +216,7 @@ public class Population extends Pane {
         for (Agent agent : population) {
             List<Agent> closeContact = new ArrayList<>();
             for (Agent other : population) {
-                if (agent != other && distance(agent, other) <= 0) {
+                if (agent != other && distance(agent, other) <= 1) {
                     closeContact.add(other);
                 }
             }
@@ -226,10 +229,14 @@ public class Population extends Pane {
         updateSick();
         updateHealthy();
         updateNeighbors();
+        updateCloseContact();
         displayGUI.updateAgents(population);
     }
     public DisplayGUI getDisplayGUI() {
         return displayGUI;
+    }
+    public AgentHistory getAgentHistory() {
+        return agentHistory;
     }
 
     public int getSick() {

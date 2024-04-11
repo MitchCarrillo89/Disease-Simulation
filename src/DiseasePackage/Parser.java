@@ -4,7 +4,16 @@ import java.io.*;
 import java.util.*;
 
 public class Parser {
-    public void readConfigFile(String file) {
+    private int x;
+    private int y;
+    private int exposureDist;
+    private int incubationPeriod;
+    private int sicknessTime;
+    private double recoveryProb;
+    private int numAgents;
+    private int sickAgents;
+    private int immuneAgents;
+    public Population readConfigFile(String file) {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 getClass().getResourceAsStream("/" + file)))) {
 
@@ -17,7 +26,7 @@ public class Parser {
                 readState++;
             }
 
-            parseInfo(lines);
+            return parseInfo(lines);
 
         } catch (NullPointerException e) {
             System.out.println("File not found");
@@ -28,51 +37,40 @@ public class Parser {
         }
     }
 
-    private void parseInfo(Map<Integer, String> info) {
+    private Population parseInfo(Map<Integer, String> info) {
         try {
             String[] dimension = info.get(0).split(" ");
-            int x = Integer.parseInt(dimension[0]);
-            int y = Integer.parseInt(dimension[1]);
+            x = Integer.parseInt(dimension[0]);
+            y = Integer.parseInt(dimension[1]);
             System.out.println("Width: " + x + ", Height: " + y);
 
-            int exposureDist = Integer.parseInt(info.get(1));
+            exposureDist = Integer.parseInt(info.get(1));
             System.out.println("Exposure distance: " + exposureDist);
-            int incubationPeriod = Integer.parseInt(info.get(2));
+            incubationPeriod = Integer.parseInt(info.get(2));
             System.out.println("Incubation period: " + incubationPeriod);
-            int sicknessTime = Integer.parseInt(info.get(3));
+            sicknessTime = Integer.parseInt(info.get(3));
             System.out.println("Sickness time: " + sicknessTime);
-            double recoveryProb = Double.parseDouble(info.get(4));
+            recoveryProb = Double.parseDouble(info.get(4));
             System.out.println("Recovery probability " + recoveryProb);
-
-            int rows;
-            int cols;
-            int numAgents;
 
             String[] initialPos = info.get(5).split(" ");
             if (initialPos.length == 1) {
                 numAgents = Integer.parseInt(initialPos[0]);
                 System.out.println("Random arrangment of " + numAgents + " agents");
-            } else if (initialPos.length == 2) {
-                rows = Integer.parseInt(initialPos[0]);
-                cols = Integer.parseInt(initialPos[1]);
-                System.out.println("Rectangular grid of " + rows + " rows and " + cols + " cols");
-            } else if (initialPos.length == 3) {
-                rows = Integer.parseInt(initialPos[0]);
-                cols = Integer.parseInt(initialPos[1]);
-                numAgents = Integer.parseInt(initialPos[2]);
-                System.out.println("Random grid of " + rows + " rows and " + cols + " cols with " + numAgents + " agents");
             } else {
                 System.out.println("Unrecognized position specification");
             }
 
-            int sickAgent = Integer.parseInt(info.get(6));
-            System.out.println("Number of initial sick: " + sickAgent);
+            sickAgents = Integer.parseInt(info.get(6));
+            System.out.println("Number of initial sick: " + sickAgents);
 
-            int immuneAgent = Integer.parseInt(info.get(7));
-            System.out.println("Number of initial immune: " + immuneAgent);
+            immuneAgents = Integer.parseInt(info.get(7));
+            System.out.println("Number of initial immune: " + immuneAgents);
 
         } catch (Exception e) {
             System.out.println("Unrecognized config file specification");
+            return null;
         }
+        return new Population(numAgents, sickAgents, immuneAgents, exposureDist, incubationPeriod, recoveryProb, sicknessTime, x, y);
     }
 }

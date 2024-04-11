@@ -6,6 +6,7 @@ import javafx.scene.Scene;
 import javafx.scene.chart.AreaChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
+import javafx.scene.control.Button;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
 
@@ -13,6 +14,7 @@ import javafx.stage.Stage;
 
 public class Main extends Application {
     private long startTime;
+    private Population population;
     @Override
     public void start(Stage primaryStage) throws InterruptedException {
         int SCREEN_SIZE_WIDTH = 500;
@@ -21,8 +23,14 @@ public class Main extends Application {
         Pane pane = new Pane();
         Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH, SCREEN_SIZE_HEIGHT);
 
-        Population population = new Population(50, 5, 1, 5, 5,
-                0.85, 10, SCREEN_SIZE_WIDTH, SCREEN_SIZE_HEIGHT);
+        if (getParameters().getRaw().isEmpty()) {
+            System.out.println("Please input a file name");
+            return;
+        } else {
+            String file = getParameters().getRaw().get(0);
+            Parser parser = new Parser();
+            population = parser.readConfigFile(file);
+        }
 
         NumberAxis xAxis = new NumberAxis();
         NumberAxis yAxis = new NumberAxis();
@@ -42,6 +50,15 @@ public class Main extends Application {
         pane.getChildren().add(chart);
 
         pane.getChildren().add(population.getDisplayGUI());
+
+        //Button pause = new Button("pause");
+        Button restart = new Button("restart");
+
+        //pause.setOnMouseClicked(event -> handlePause());
+        restart.setOnMouseClicked(event -> handleRestart());
+
+        pane.getChildren().addAll(restart);
+
         primaryStage.setScene(scene);
         primaryStage.setTitle("disease simulation");
         primaryStage.show();
@@ -69,16 +86,16 @@ public class Main extends Application {
         sick.getData().add(new XYChart.Data<>(elapsed, numSick));
         healthy.getData().add(new XYChart.Data<>(elapsed, numHealthy));
     }
+
+    private void handlePause() {
+
+    }
+
+    private void handleRestart() {
+
+    }
     public static void main(String[] args) {
-        if (args[0] == null) {
-            System.out.println("Please input a file name");
-            return;
-        }
-
-        String file = args[0];
-        Parser parser = new Parser();
-        parser.readConfigFile(file);
-
         launch(args);
     }
+
 }

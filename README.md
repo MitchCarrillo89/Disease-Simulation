@@ -1,7 +1,9 @@
 ## To Do:
-    properly calculate neighbors
     config gui display
-    continue testing cases with agent threads
+    figure out how to set up colors with chart
+    pause and restart button
+    population history in a pane (maybe)
+    test cases with undead agent state
 
 ## Tasks:
     Caroline - reading and parsing config file, draft basic design, implementing and
