@@ -32,6 +32,11 @@ public class Main extends Application {
             population = parser.readConfigFile(file);
         }
 
+        if (population == null) {
+            System.out.println("Could not run program");
+            return;
+        }
+
         NumberAxis xAxis = new NumberAxis();
         NumberAxis yAxis = new NumberAxis();
         xAxis.setLabel("time (sec)");

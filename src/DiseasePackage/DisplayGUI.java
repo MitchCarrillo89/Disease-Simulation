@@ -89,7 +89,7 @@ public class DisplayGUI extends StackPane {
         double x = agent.getXPosition() * 25;
         double y = agent.getYPosition() * 25;
 
-        double exposureRadius = 10 + 5;
+        double exposureRadius = 10 + 2.5*25;
 
         Circle exposure = new Circle(x, y, exposureRadius);
         exposure.setTranslateX(x);
