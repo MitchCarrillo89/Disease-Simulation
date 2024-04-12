@@ -75,18 +75,23 @@ public class Agent implements Runnable {
 
     //TODO Changed from a grid to a list
     public void setNeighbors(List<Agent> neighboringAgents) {
+        neighbors.clear();
         neighbors.addAll(neighboringAgents);
         neighbors.remove(this); // Remove self from neighbors list
     }
 
     public void setVictims(List<Agent> closeContact) {
+        victims.clear();
         victims.addAll(closeContact);
         victims.remove(this);
     }
     private void sendTransmission() {
         //TODO sync here
         synchronized(this) {
-            for (Agent neighbor : neighbors) {
+            if (neighbors.isEmpty())
+                return;
+            List<Agent> copy = new ArrayList<>(neighbors);
+            for (Agent neighbor : copy) {
                 if (state == State.SICK && neighbor.getState() == State.VULNERABLE) {
                     Transmission msg = new Transmission(state, disease);
                     System.out.println(this + " sent disease to " + neighbor);
@@ -112,7 +117,7 @@ public class Agent implements Runnable {
                 System.out.println(this + " received brain-controlling parasite");
                 state = State.UNDEAD;
             }
-            if (msg.getDisease() != null) {
+            if (msg.getDisease() != null && this.disease == null) {
                 System.out.println(this + " received disease");
             }
         }
@@ -133,26 +138,30 @@ public class Agent implements Runnable {
     }
 
     private void tryRecovery() {
-        double attempt = ThreadLocalRandom.current().nextDouble(0, 1);
-        long sickTime = System.currentTimeMillis() - startTime;
+        synchronized (this) {
+            double attempt = ThreadLocalRandom.current().nextDouble(0, 1);
+            long sickTime = System.currentTimeMillis() - startTime;
 
-        if (attempt <= disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime() * 1000L) {
-            setState(State.IMMUNE);
-            System.out.println(this + " has recovered");
-        } else if (sickTime >= disease.getSicknessTime() * 1000L){
-            setState(State.DEAD);
-            System.out.println(this + " has died");
-            deadTime = System.currentTimeMillis();
+            if (attempt <= disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime() * 1000L) {
+                setState(State.IMMUNE);
+                System.out.println(this + " has recovered");
+            } else if (sickTime >= disease.getSicknessTime() * 1000L) {
+                setState(State.DEAD);
+                System.out.println(this + " has died");
+                deadTime = System.currentTimeMillis();
+            }
         }
     }
 
     private void tryRevive() {
-        double attempt = ThreadLocalRandom.current().nextDouble(0, 1);
-        long elapsedDeadTime = System.currentTimeMillis() - deadTime;
+        synchronized (this) {
+            double attempt = ThreadLocalRandom.current().nextDouble(0, 1);
+            long elapsedDeadTime = System.currentTimeMillis() - deadTime;
 
-        if (attempt <= 0.3 && elapsedDeadTime > 1000L) {
-            setState(State.UNDEAD);
-            System.out.println(this + "'s body is claimed by a brain-controlling parasite");
+            if (attempt <= 0.3 && elapsedDeadTime > 1000L) {
+                setState(State.UNDEAD);
+                System.out.println(this + "'s body is claimed by a brain-controlling parasite");
+            }
         }
     }
 
@@ -164,7 +173,7 @@ public class Agent implements Runnable {
                     sendTransmission();
                 }
                 if (state == State.SICK) {
-                    Thread.sleep(disease.getIncubationPeriod() * 1000L);
+                    //Thread.sleep(disease.getIncubationPeriod() * 1000L);
                     tryRecovery();
                     sendTransmission();
                 }

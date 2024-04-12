@@ -1,6 +1,7 @@
 package DiseasePackage;
 
-import javafx.scene.layout.StackPane;
+import javafx.geometry.Pos;
+import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
@@ -17,6 +18,11 @@ public class DisplayGUI extends StackPane {
     public DisplayGUI() {
         agents = new HashMap<>();
         sick = new HashMap<>();
+        setPrefSize(200+25, 200+25);
+        //setAlignment(Pos.CENTER);
+        setStyle("-fx-border-color: black; " +
+                "-fx-border-width: 1px; " +
+                "-fx-border-style: solid;");
     }
 
     public void initAgents(List<Agent> population) {
@@ -24,12 +30,12 @@ public class DisplayGUI extends StackPane {
         getChildren().clear();
 
         for (Agent agent : population) {
-            double x = agent.getXPosition() * 25;
-            double y = agent.getYPosition() * 25;
+            double x = agent.getXPosition();
+            double y = agent.getYPosition();
 
-            Circle circle = new Circle(x, y, 10);
-            circle.setTranslateX(x);
-            circle.setTranslateY(y);
+            Circle circle = new Circle(x, y, 5);
+            //circle.setTranslateX(x);
+            //circle.setTranslateY(y);
 
             setColor(agent, circle);
 
@@ -46,8 +52,8 @@ public class DisplayGUI extends StackPane {
 
     public void updateAgents(List<Agent> population) {
         for (Agent agent : population) {
-            double x = agent.getXPosition() * 25;
-            double y = agent.getYPosition() * 25;
+            double x = agent.getXPosition();
+            double y = agent.getYPosition();
 
             if (agent.getState() == State.SICK && !sick.containsKey(agent))
                 setExposureRadii(agent);
@@ -86,10 +92,10 @@ public class DisplayGUI extends StackPane {
     }
 
     private void setExposureRadii(Agent agent) {
-        double x = agent.getXPosition() * 25;
-        double y = agent.getYPosition() * 25;
+        double x = agent.getXPosition();
+        double y = agent.getYPosition();
 
-        double exposureRadius = 10 + 2.5*25;
+        double exposureRadius = 5 + 20;
 
         Circle exposure = new Circle(x, y, exposureRadius);
         exposure.setTranslateX(x);

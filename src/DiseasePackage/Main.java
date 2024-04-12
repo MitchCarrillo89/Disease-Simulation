@@ -2,14 +2,15 @@ package DiseasePackage;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.chart.AreaChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Pane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
 
@@ -24,7 +25,8 @@ public class Main extends Application {
         int SCREEN_SIZE_HEIGHT = 500;
 
         Pane pane = new Pane();
-        Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH, SCREEN_SIZE_HEIGHT);
+        Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH+500, SCREEN_SIZE_HEIGHT);
+        StackPane display = new StackPane();
 
         if (getParameters().getRaw().isEmpty()) {
             System.out.println("Please input a file name");
@@ -55,16 +57,23 @@ public class Main extends Application {
         healthy.setName("healthy agents");
 
         chart.getData().addAll(sick, healthy);
-        pane.getChildren().add(chart);
 
-        pane.getChildren().add(population.getDisplayGUI());
+        /*GridPane gridPane = new GridPane();
+        gridPane.setPadding(new Insets(10, 10, 10, 10));
+        gridPane.setVgap(5);
+        gridPane.setHgap(5);
+
+        gridPane.add(chart, 0, 0);
+        gridPane.add(population.getDisplayGUI(), 1, 0);*/
+        //pane.getChildren().addAll(population.getDisplayGUI());
 
         VBox buttons = new VBox();
+        buttons.setAlignment(Pos.BOTTOM_CENTER);
         Button pause = new Button("pause");
         Button restart = new Button("restart");
 
         pause.setOnMouseClicked(event -> {
-            handlePause(population);
+            handlePause(population, pause);
 
         });
 
@@ -77,7 +86,8 @@ public class Main extends Application {
         });
 
         buttons.getChildren().addAll(pause, restart);
-        pane.getChildren().addAll(buttons);
+        display.getChildren().addAll(population.getDisplayGUI(), buttons);
+        pane.getChildren().addAll(display);
 
         primaryStage.setScene(scene);
         primaryStage.setTitle("disease simulation");
@@ -107,18 +117,20 @@ public class Main extends Application {
             int numHealthy = population.getHealthy();
 
             long currentTime = System.currentTimeMillis();
-            double elapsed = (currentTime - startTime) / 2000.0;
+            double elapsed = (currentTime - startTime) / 1000.0;
 
             sick.getData().add(new XYChart.Data<>(elapsed, numSick));
             healthy.getData().add(new XYChart.Data<>(elapsed, numHealthy));
         }
     }
 
-    private void handlePause(Population population) {
+    private void handlePause(Population population, Button pause) {
         if (isPaused) {
+            pause.setText("pause");
             isPaused = false;
             population.resume();
         } else {
+            pause.setText("play");
             isPaused = true;
             population.pause();
         }

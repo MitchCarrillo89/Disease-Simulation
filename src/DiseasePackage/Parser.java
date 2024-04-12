@@ -99,7 +99,7 @@ public class Parser {
 
             int immuneAgents;
             if (info.get(7).isEmpty()) {
-                immuneAgents = 1;
+                immuneAgents = 0;
             } else {
                 immuneAgents = Integer.parseInt(info.get(7));
             }

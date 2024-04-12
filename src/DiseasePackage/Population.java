@@ -1,19 +1,19 @@
 package DiseasePackage;
 
 import javafx.application.Platform;
-import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class Population extends Pane {
+public class Population {
     private final AtomicBoolean running = new AtomicBoolean(false);
     private final Object lock = new Object();
     private final DisplayGUI displayGUI;
     private final AgentHistory agentHistory;
-    private List<Thread> threads;
+    private final List<Thread> threads;
     private final int numAgents;
     private final int sickAgents;
     private final int immuneAgents;
@@ -93,12 +93,12 @@ public class Population extends Pane {
 
         // Assign positions to agents
         for (Agent agent : population) {
-            double x = randomPos.nextDouble(width/30);
-            double y = randomPos.nextDouble(height/30);
+            double x = randomPos.nextDouble() * (width-10) + 5;
+            double y = randomPos.nextDouble() * (height-10) + 5;
             agent.setPosition(x, y);
 
-            double xDir = 0.0125;
-            double yDir = 0.0125;
+            double xDir = 0.5;
+            double yDir = 0.5;
             agent.setDir(xDir, yDir);
         }
 
@@ -106,7 +106,7 @@ public class Population extends Pane {
         for (Agent agent : population) {
             List<Agent> neighboringAgents = new ArrayList<>();
             for (Agent otherAgent : population) {
-                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist) {
+                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist + 5) {
                     neighboringAgents.add(otherAgent);
                 }
             }
@@ -116,7 +116,7 @@ public class Population extends Pane {
         for (Agent agent : population) {
             List<Agent> closeContact = new ArrayList<>();
             for (Agent other : population) {
-                if (agent != other && distance(agent, other) <= 1) {
+                if (agent != other && distance(agent, other) <= 5) {
                     closeContact.add(other);
                 }
             }
@@ -146,11 +146,11 @@ public class Population extends Pane {
                 double xDir = agent.getXDir();
                 double yDir = agent.getYDir();
 
-                if (x + xDir < 0 || x + xDir > width / 30) {
+                if (x + xDir < 0 || x + xDir > width - 20) {
                     agent.reverseXDir();
                 }
 
-                if (y + yDir < 0 || y + yDir > height / 30) {
+                if (y + yDir < 0 || y + yDir > height - 20) {
                     agent.reverseYDir();
                 }
 
