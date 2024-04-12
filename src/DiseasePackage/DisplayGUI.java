@@ -1,13 +1,12 @@
 package DiseasePackage;
 
-import javafx.geometry.Pos;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class DisplayGUI extends StackPane {
     private Map<Agent, Circle> agents;
@@ -25,7 +24,7 @@ public class DisplayGUI extends StackPane {
                 "-fx-border-style: solid;");
     }
 
-    public void initAgents(List<Agent> population) {
+    public void initAgents(Set<Agent> population) {
         agents.clear();
         getChildren().clear();
 
@@ -34,8 +33,8 @@ public class DisplayGUI extends StackPane {
             double y = agent.getYPosition();
 
             Circle circle = new Circle(x, y, 5);
-            //circle.setTranslateX(x);
-            //circle.setTranslateY(y);
+            circle.setTranslateX(x);
+            circle.setTranslateY(y);
 
             setColor(agent, circle);
 
@@ -50,7 +49,7 @@ public class DisplayGUI extends StackPane {
         }
     }
 
-    public void updateAgents(List<Agent> population) {
+    public void updateAgents(Set<Agent> population) {
         for (Agent agent : population) {
             double x = agent.getXPosition();
             double y = agent.getYPosition();

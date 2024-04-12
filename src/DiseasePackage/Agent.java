@@ -1,7 +1,9 @@
 package DiseasePackage;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
@@ -16,13 +18,13 @@ public class Agent implements Runnable {
     private Disease disease;
     private long startTime;
     private long deadTime;
-    private List<Agent> neighbors;
-    private List<Agent> victims;
+    private Set<Agent> neighbors;
+    private Set<Agent> victims;
     private BlockingQueue<Transmission> queue;
     public Agent(int id) {
         this.id = id;
-        this.neighbors = new ArrayList<>();
-        this.victims = new ArrayList<>();
+        this.neighbors = new HashSet<>();
+        this.victims = new HashSet<>();
         this.queue = new LinkedBlockingQueue<>();
     }
 
@@ -30,8 +32,8 @@ public class Agent implements Runnable {
         this.id = id;
         this.startTime = System.currentTimeMillis();
         this.disease = disease;
-        this.neighbors = new ArrayList<>();
-        this.victims = new ArrayList<>();
+        this.neighbors = new HashSet<>();
+        this.victims = new HashSet<>();
         this.queue = new LinkedBlockingQueue<>();
     }
 
@@ -74,14 +76,12 @@ public class Agent implements Runnable {
     }
 
     //TODO Changed from a grid to a list
-    public void setNeighbors(List<Agent> neighboringAgents) {
-        neighbors.clear();
+    public void setNeighbors(Set<Agent> neighboringAgents) {
         neighbors.addAll(neighboringAgents);
         neighbors.remove(this); // Remove self from neighbors list
     }
 
-    public void setVictims(List<Agent> closeContact) {
-        victims.clear();
+    public void setVictims(Set<Agent> closeContact) {
         victims.addAll(closeContact);
         victims.remove(this);
     }
@@ -188,6 +188,8 @@ public class Agent implements Runnable {
                     tryRevive();
                 }
 
+                neighbors.clear();
+                victims.clear();
                 Thread.sleep(100);
             } catch (InterruptedException e) {
                 System.out.println("Thread was interrupted");

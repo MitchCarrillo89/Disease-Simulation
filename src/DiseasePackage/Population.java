@@ -3,9 +3,7 @@ package DiseasePackage;
 import javafx.application.Platform;
 import javafx.scene.layout.StackPane;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Population {
@@ -20,10 +18,10 @@ public class Population {
     private final int width;
     private final int height;
     private final int exposureDist;
-    private final List<Agent> population;
-    private final List<Agent> sick;
-    private final List<Agent> immune;
-    private final List<Agent> healthy;
+    private final Set<Agent> population;
+    private final Set<Agent> sick;
+    private final Set<Agent> immune;
+    private final Set<Agent> healthy;
     private final Disease disease;
     private boolean isPaused;
     public Population(int numAgents, int sick, int immune, int exposureDist, int incubationPeriod, double recoveryProb, int sicknessTime, int width, int height) {
@@ -46,10 +44,10 @@ public class Population {
         this.width = width;
         this.height = height;
 
-        this.population = new ArrayList<>(numAgents);
-        this.sick = new ArrayList<>(sickAgents);
-        this.immune = new ArrayList<>(immuneAgents);
-        this.healthy = new ArrayList<>();
+        this.population = new HashSet<>(numAgents);
+        this.sick = new HashSet<>(sickAgents);
+        this.immune = new HashSet<>(immuneAgents);
+        this.healthy = new HashSet<>();
         this.exposureDist = exposureDist;
         this.disease = new Disease(recoveryProb, incubationPeriod, sicknessTime);
 
@@ -88,7 +86,7 @@ public class Population {
         }
     }
 
-    public void setUpPositions(List<Agent> population) {
+    public void setUpPositions(Set<Agent> population) {
         Random randomPos = new Random();
 
         // Assign positions to agents
@@ -104,7 +102,7 @@ public class Population {
 
         // Set neighbors for each agent based on proximity
         for (Agent agent : population) {
-            List<Agent> neighboringAgents = new ArrayList<>();
+            Set<Agent> neighboringAgents = new HashSet<>();
             for (Agent otherAgent : population) {
                 if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist + 5) {
                     neighboringAgents.add(otherAgent);
@@ -114,7 +112,7 @@ public class Population {
         }
 
         for (Agent agent : population) {
-            List<Agent> closeContact = new ArrayList<>();
+            Set<Agent> closeContact = new HashSet<>();
             for (Agent other : population) {
                 if (agent != other && distance(agent, other) <= 5) {
                     closeContact.add(other);
@@ -258,7 +256,7 @@ public class Population {
 
     public void updateNeighbors() {
         for (Agent agent : population) {
-            List<Agent> neighboringAgents = new ArrayList<>();
+            Set<Agent> neighboringAgents = new HashSet<>();
             for (Agent otherAgent : population) {
                 if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist) {
                     neighboringAgents.add(otherAgent);
@@ -270,7 +268,7 @@ public class Population {
 
     private void updateCloseContact() {
         for (Agent agent : population) {
-            List<Agent> closeContact = new ArrayList<>();
+            Set<Agent> closeContact = new HashSet<>();
             for (Agent other : population) {
                 if (agent != other && distance(agent, other) <= 1) {
                     closeContact.add(other);

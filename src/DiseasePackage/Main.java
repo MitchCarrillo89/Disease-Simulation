@@ -9,7 +9,6 @@ import javafx.scene.chart.AreaChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
@@ -86,7 +85,7 @@ public class Main extends Application {
         });
 
         buttons.getChildren().addAll(pause, restart);
-        display.getChildren().addAll(population.getDisplayGUI(), buttons);
+        display.getChildren().addAll(chart, population.getDisplayGUI(), buttons);
         pane.getChildren().addAll(display);
 
         primaryStage.setScene(scene);
