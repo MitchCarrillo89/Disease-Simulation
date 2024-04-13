@@ -2,7 +2,6 @@ package DiseasePackage;
 
 import javafx.application.Platform;
 
-
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -21,6 +20,8 @@ public class Population {
     private final int width;
     private final int height;
     private final int radius;
+    private int moveDistance;
+    private int moveDelay;
     private final int exposureDist;
     private final Set<Agent> population;
     private final Set<Agent> sick;
@@ -260,20 +261,6 @@ public class Population {
         for (Agent agent : population) {
             executorService.submit(agent);
         }
-
-        // Continue running the simulation until it ends
-        while (!simulationEnd()) {
-            // If the simulation is paused, wait for it to resume
-            if (!running.get()) {
-                try {
-                    running.wait();
-                } catch (InterruptedException e) {
-                    // If the thread is interrupted, set the interrupt status and throw the exception
-                    Thread.currentThread().interrupt();
-                    throw new InterruptedException("Thread " + Thread.currentThread().getId() + " was interrupted");
-                }
-            }
-        }
     }
 
 
@@ -314,7 +301,6 @@ public class Population {
             }
         });
     }
-
 
     /**
      * Resets the simulation by stopping and clearing the current state of the agents and initializing a new population.
@@ -363,36 +349,6 @@ public class Population {
         start();
     }
 
-
-    /**
-     * Checks if the simulation should end based on the state of the agents.
-     * The simulation is considered to have ended if one of the following conditions is met:
-     * - All agents in the population are dead.
-     * - All agents in the population are in the vulnerable state (i.e., none are sick or immune).
-     *
-     * @return true if the simulation should end, false otherwise.
-     */
-    private boolean simulationEnd() {
-        int healthy = 0;
-        int dead = 0;
-
-        // Iterate over the agents in the population to count healthy and dead agents
-        for (Agent agent : population) {
-            if (agent.getState() == State.DEAD) {
-                dead++;
-            } else if (agent.getState() == State.VULNERABLE) {
-                healthy++;
-            }
-        }
-
-        // Return true if all agents are either healthy or dead
-        if (healthy == population.size() || dead == population.size()) {
-            return true;
-        }
-        return false;
-    }
-
-
     /**
      * Updates the set of sick agents based on their current state in the population.
      * This method iterates over all agents in the population and adds those that are sick to the 'sick' set.
@@ -411,7 +367,6 @@ public class Population {
             }
         }
     }
-
 
     /**
      * Updates the set of healthy agents based on their current state in the population.
@@ -474,16 +429,22 @@ public class Population {
      * - Updates the visual representation of the agents in the display.
      */
     public void updatePopulation() {
-        // Move agents based on their current direction and position
-        move();
-        // Update the set of sick agents based on their state
-        updateSick();
-        // Update the set of healthy agents based on their state transitions
-        updateHealthy();
-        // Update the neighbors of each agent based on proximity to other agents within the exposure distance
-        updateNeighbors();
-        // Update the visual representation of the agents in the display
-        displayGUI.updateAgents(population);
+        moveAsync();
+    }
+
+    private void moveAsync() {
+        executorService.submit(() -> {
+            // Move agents based on their current direction and position
+            move();
+            // Update the set of sick agents based on their state
+            updateSick();
+            // Update the set of healthy agents based on their state transitions
+            updateHealthy();
+            // Update the neighbors of each agent based on proximity to other agents within the exposure distance
+            updateNeighbors();
+            // Update the visual representation of the agents in the display
+            Platform.runLater(() -> displayGUI.updateAgents(population));
+        });
     }
 
     /**

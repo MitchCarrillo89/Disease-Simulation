@@ -64,7 +64,7 @@ public class DisplayGUI extends StackPane {
                 getChildren().remove(exposure);
             }
             if (exposure != null) {
-                blink(exposure);
+                //blink(exposure);
                 exposure.setTranslateX(x);
                 exposure.setTranslateY(y);
             }

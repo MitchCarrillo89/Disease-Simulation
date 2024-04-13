@@ -128,6 +128,8 @@ public class Agent implements Runnable {
         if (attempt <= disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime() * 1000L) {
                 setState(State.IMMUNE);
                 System.out.println(this + " has recovered");
+        } else if (attempt > disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime() * 1000L) {
+            setState(State.DEAD);
         }
     }
 
@@ -135,14 +137,14 @@ public class Agent implements Runnable {
     public void run() {
         while(!Thread.currentThread().isInterrupted()) {
             try {
-                if (state == State.IMMUNE) {
+                if (state == State.IMMUNE || state == State.DEAD) {
                     Thread.currentThread().interrupt();
                     return;
                 }
 
                 if (state == State.SICK) {
-                    sendTransmission();
                     tryRecovery();
+                    sendTransmission();
                 }
 
                 if (state == State.VULNERABLE && !queue.isEmpty()) {
