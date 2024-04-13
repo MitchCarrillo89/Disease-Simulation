@@ -1,22 +1,26 @@
 package DiseasePackage;
 
 import javafx.application.Platform;
-import javafx.scene.layout.StackPane;
+
 
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Population {
     private final AtomicBoolean running = new AtomicBoolean(false);
+    private ExecutorService executorService;
     private final Object lock = new Object();
     private final DisplayGUI displayGUI;
     private final AgentHistory agentHistory;
-    private final List<Thread> threads;
     private final int numAgents;
     private final int sickAgents;
     private final int immuneAgents;
     private final int width;
     private final int height;
+    private final int radius;
     private final int exposureDist;
     private final Set<Agent> population;
     private final Set<Agent> sick;
@@ -40,9 +44,9 @@ public class Population {
         this.sickAgents = sick;
         this.immuneAgents = immune;
 
-        this.threads = new ArrayList<>(numAgents);
         this.width = width;
         this.height = height;
+        this.radius = 5;
 
         this.population = new HashSet<>(numAgents);
         this.sick = new HashSet<>(sickAgents);
@@ -53,9 +57,9 @@ public class Population {
 
         this.isPaused = false;
 
+        this.executorService = Executors.newFixedThreadPool(numAgents);
         initPopulation(sickAgents, immuneAgents);
         setUpPositions(population);
-
         displayGUI.initAgents(population);
     }
 
@@ -91,8 +95,8 @@ public class Population {
 
         // Assign positions to agents
         for (Agent agent : population) {
-            double x = randomPos.nextDouble() * (width-10) + 5;
-            double y = randomPos.nextDouble() * (height-10) + 5;
+            double x = randomPos.nextDouble() * (width-2*radius) + radius;
+            double y = randomPos.nextDouble() * (height-2*radius) + radius;
             agent.setPosition(x, y);
 
             double xDir = 0.5;
@@ -103,22 +107,13 @@ public class Population {
         // Set neighbors for each agent based on proximity
         for (Agent agent : population) {
             Set<Agent> neighboringAgents = new HashSet<>();
+
             for (Agent otherAgent : population) {
                 if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist + 5) {
                     neighboringAgents.add(otherAgent);
                 }
             }
             agent.setNeighbors(neighboringAgents);
-        }
-
-        for (Agent agent : population) {
-            Set<Agent> closeContact = new HashSet<>();
-            for (Agent other : population) {
-                if (agent != other && distance(agent, other) <= 5) {
-                    closeContact.add(other);
-                }
-            }
-            agent.setVictims(closeContact);
         }
     }
 
@@ -129,7 +124,7 @@ public class Population {
         double x2 = agent2.getXPosition();
         double y2 = agent2.getYPosition();
 
-        return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+        return Math.sqrt(Math.pow(Math.max(0, Math.abs(x2 - x1) - 2*radius), 2) + Math.pow(Math.max(0, Math.abs(y2 - y1) - 2*radius), 2));
     }
 
 
@@ -161,9 +156,7 @@ public class Population {
 
     public void start() throws InterruptedException {
         for (Agent agent : population) {
-            Thread thread = new Thread(agent);
-            threads.add(thread);
-            thread.start();
+            executorService.submit(agent);
         }
 
         while (!simulationEnd()) {
@@ -172,19 +165,14 @@ public class Population {
                     running.wait();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    throw new InterruptedException("The thread was interrupted");
+                    throw new InterruptedException("Thread " + Thread.currentThread().threadId() + " was interrupted");
                 }
-            } else {
-                //throw new InterruptedException("The thread was interrupted");
             }
         }
     }
 
     public void stop() {
-        running.set(false);
-        for (Thread thread : threads) {
-            thread.interrupt();
-        }
+        executorService.shutdownNow();
     }
 
     public void pause() {
@@ -204,17 +192,25 @@ public class Population {
 
     public void reset() throws InterruptedException {
         running.set(false);
-        for (Thread thread : threads) {
-            thread.interrupt();
-        }
+        executorService.shutdownNow();
 
+        try {
+            if (!executorService.awaitTermination(1, TimeUnit.SECONDS))
+                executorService.shutdownNow();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedException("interruption during reset");
+        }
         population.clear();
         sick.clear();
         healthy.clear();
 
+        isPaused = false;
+        executorService = Executors.newFixedThreadPool(numAgents);
         initPopulation(sickAgents, immuneAgents);
         setUpPositions(population);
         displayGUI.initAgents(population);
+        agentHistory.clearLog();
         start();
     }
 
@@ -238,8 +234,10 @@ public class Population {
 
     public void updateSick() {
         for (Agent agent : population) {
-            if (agent.getState() == State.SICK && !sick.contains(agent))
+            if (agent.getState() == State.SICK && !sick.contains(agent)) {
                 sick.add(agent);
+                agentHistory.addLogEntry(agent + " got sick");
+            }
             if (agent.getState() != State.SICK)
                 sick.remove(agent);
         }
@@ -249,8 +247,10 @@ public class Population {
         for (Agent agent : population) {
             if (agent.getState() == State.SICK)
                 healthy.remove(agent);
-            if (agent.getState() == State.IMMUNE && !healthy.contains(agent))
+            if (agent.getState() == State.IMMUNE && !healthy.contains(agent)) {
                 healthy.add(agent);
+                agentHistory.addLogEntry(agent + " became immune");
+            }
         }
     }
 
@@ -266,24 +266,11 @@ public class Population {
         }
     }
 
-    private void updateCloseContact() {
-        for (Agent agent : population) {
-            Set<Agent> closeContact = new HashSet<>();
-            for (Agent other : population) {
-                if (agent != other && distance(agent, other) <= 1) {
-                    closeContact.add(other);
-                }
-            }
-            agent.setVictims(closeContact);
-        }
-    }
-
     public void updatePopulation() {
         move();
         updateSick();
         updateHealthy();
         updateNeighbors();
-        updateCloseContact();
         displayGUI.updateAgents(population);
     }
     public DisplayGUI getDisplayGUI() {

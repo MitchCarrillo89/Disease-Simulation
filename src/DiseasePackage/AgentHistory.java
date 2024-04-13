@@ -5,24 +5,47 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
 
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+
 public class AgentHistory extends VBox {
 
-    private TextArea log;
+    private final TextArea log;
+    private long startTime;
 
     public AgentHistory() {
         log = new TextArea();
         log.setEditable(false);
 
-        ScrollPane scrollPane = new ScrollPane();
-        scrollPane.setFitToWidth(true);
+        log.setText("program start \n");
+        startTime = System.currentTimeMillis();
 
+        ScrollPane scrollPane = new ScrollPane(log);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setFitToHeight(true);
+
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         getChildren().add(scrollPane);
     }
 
     public void addLogEntry(String entry) {
+        long elapsedTime = System.currentTimeMillis() - startTime;
+
+        long secs = elapsedTime / 1000;
+        long min = secs/60;
+        long sec = secs & 60;
+
+        String timeSet = String.format("%02d:%02d", min, sec);
+
         Platform.runLater(() -> {
-            log.appendText(entry + "\n");
+            log.appendText("Time: " + timeSet + " | " + entry + "\n");
         });
+    }
+
+    public void clearLog() {
+        log.clear();
+        addLogEntry("program start");
     }
 
 }

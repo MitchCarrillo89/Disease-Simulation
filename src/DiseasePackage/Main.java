@@ -57,15 +57,6 @@ public class Main extends Application {
 
         chart.getData().addAll(sick, healthy);
 
-        /*GridPane gridPane = new GridPane();
-        gridPane.setPadding(new Insets(10, 10, 10, 10));
-        gridPane.setVgap(5);
-        gridPane.setHgap(5);
-
-        gridPane.add(chart, 0, 0);
-        gridPane.add(population.getDisplayGUI(), 1, 0);*/
-        //pane.getChildren().addAll(population.getDisplayGUI());
-
         VBox buttons = new VBox();
         buttons.setAlignment(Pos.BOTTOM_CENTER);
         Button pause = new Button("pause");
@@ -85,7 +76,7 @@ public class Main extends Application {
         });
 
         buttons.getChildren().addAll(pause, restart);
-        display.getChildren().addAll(chart, population.getDisplayGUI(), buttons);
+        display.getChildren().addAll(chart, population.getDisplayGUI(), population.getAgentHistory(), buttons);
         pane.getChildren().addAll(display);
 
         primaryStage.setScene(scene);
@@ -138,7 +129,7 @@ public class Main extends Application {
     private void handleRestart(XYChart.Series<Number, Number> sick, XYChart.Series<Number, Number> healthy, Population population) throws InterruptedException {
         sick.getData().clear();
         healthy.getData().clear();
-
+        isPaused = false;
         population.reset();
         startTime = System.currentTimeMillis();
     }

@@ -17,14 +17,11 @@ public class Agent implements Runnable {
     private State state;
     private Disease disease;
     private long startTime;
-    private long deadTime;
-    private Set<Agent> neighbors;
-    private Set<Agent> victims;
+    private final Set<Agent> neighbors;
     private BlockingQueue<Transmission> queue;
     public Agent(int id) {
         this.id = id;
         this.neighbors = new HashSet<>();
-        this.victims = new HashSet<>();
         this.queue = new LinkedBlockingQueue<>();
     }
 
@@ -33,7 +30,6 @@ public class Agent implements Runnable {
         this.startTime = System.currentTimeMillis();
         this.disease = disease;
         this.neighbors = new HashSet<>();
-        this.victims = new HashSet<>();
         this.queue = new LinkedBlockingQueue<>();
     }
 
@@ -78,13 +74,8 @@ public class Agent implements Runnable {
     //TODO Changed from a grid to a list
     public void setNeighbors(Set<Agent> neighboringAgents) {
         neighbors.addAll(neighboringAgents);
-        neighbors.remove(this); // Remove self from neighbors list
     }
 
-    public void setVictims(Set<Agent> closeContact) {
-        victims.addAll(closeContact);
-        victims.remove(this);
-    }
     private void sendTransmission() {
         //TODO sync here
         synchronized(this) {
@@ -98,14 +89,6 @@ public class Agent implements Runnable {
                     neighbor.receiveTransmission(msg);
                 }
             }
-
-            for (Agent victim : victims) {
-                if (state == State.UNDEAD && victim.getState() != State.UNDEAD) {
-                    Transmission msg = new Transmission("brain-controlling parasite");
-                    System.out.println(this + " spread brain-controlling parasite to " + victim);
-                    victim.receiveTransmission(msg);
-                }
-            }
         }
     }
 
@@ -116,9 +99,6 @@ public class Agent implements Runnable {
             if (msg.getParasite() != null) {
                 System.out.println(this + " received brain-controlling parasite");
                 state = State.UNDEAD;
-            }
-            if (msg.getDisease() != null && this.disease == null) {
-                System.out.println(this + " received disease");
             }
         }
     }
@@ -145,22 +125,6 @@ public class Agent implements Runnable {
             if (attempt <= disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime() * 1000L) {
                 setState(State.IMMUNE);
                 System.out.println(this + " has recovered");
-            } else if (sickTime >= disease.getSicknessTime() * 1000L) {
-                setState(State.DEAD);
-                System.out.println(this + " has died");
-                deadTime = System.currentTimeMillis();
-            }
-        }
-    }
-
-    private void tryRevive() {
-        synchronized (this) {
-            double attempt = ThreadLocalRandom.current().nextDouble(0, 1);
-            long elapsedDeadTime = System.currentTimeMillis() - deadTime;
-
-            if (attempt <= 0.3 && elapsedDeadTime > 1000L) {
-                setState(State.UNDEAD);
-                System.out.println(this + "'s body is claimed by a brain-controlling parasite");
             }
         }
     }
@@ -169,35 +133,27 @@ public class Agent implements Runnable {
     public void run() {
         while(!Thread.currentThread().isInterrupted()) {
             try {
-                if (state == State.UNDEAD) {
-                    sendTransmission();
+                if (state == State.IMMUNE) {
+                    Thread.currentThread().interrupt();
+                    return;
                 }
+
                 if (state == State.SICK) {
-                    //Thread.sleep(disease.getIncubationPeriod() * 1000L);
-                    tryRecovery();
                     sendTransmission();
-                }
-                if (state == State.VULNERABLE) {
-                    while (!queue.isEmpty()) {
-                        Transmission msg = queue.take();
-                        processTransmission(msg);
-                    }
+                    tryRecovery();
                 }
 
-                if (state == State.DEAD) {
-                    tryRevive();
+                if (state == State.VULNERABLE && !queue.isEmpty()) {
+                    Transmission msg = queue.take();
+                    processTransmission(msg);
                 }
 
-                neighbors.clear();
-                victims.clear();
-                Thread.sleep(100);
             } catch (InterruptedException e) {
-                System.out.println("Thread was interrupted");
+                System.out.println(this + " was interrupted");
                 Thread.currentThread().interrupt();
             }
         }
     }
-
 
     //TODO added to get ID to see what is in the circle
     public int getID(){
