@@ -1,18 +1,23 @@
 ## To Do:
-    config gui display
-        -reconfigured gui display implementation
-        -added exposure radius display for sick agents
+    properly display gui elements instead of stacking them on top 
+    of each other
 
     figure out how to set up colors with chart
 
-    pause and restart button
-        -restart button works
-        -pause button kinda works(?), threads still run while paused tho
-    
-    population history in a pane (maybe)
-        -currently working on this
+    optimize threads (if possible)
 
-    test cases with undead agent state
+## Checklist
+    Log history of the simulation in the GUI - done
+
+    Realtime graph representing growth of illness - done
+
+    Allow agents to move from initial positions, enable movement via config file - wip
+    
+    Rerun simulation - done
+
+    Initial immunity - done
+
+    Additional agent states - wip
 
 ## Tasks:
     Caroline - reading and parsing config file, draft basic design, implementing and

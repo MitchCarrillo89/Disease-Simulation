@@ -1,5 +1,6 @@
 package DiseasePackage;
 
+import javafx.geometry.Pos;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -18,7 +19,7 @@ public class DisplayGUI extends StackPane {
         agents = new HashMap<>();
         sick = new HashMap<>();
         setPrefSize(200+25, 200+25);
-        //setAlignment(Pos.CENTER);
+        setAlignment(Pos.CENTER);
         setStyle("-fx-border-color: black; " +
                 "-fx-border-width: 1px; " +
                 "-fx-border-style: solid;");

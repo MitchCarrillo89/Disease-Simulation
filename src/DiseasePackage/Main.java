@@ -25,7 +25,7 @@ public class Main extends Application {
 
         Pane pane = new Pane();
         Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH+500, SCREEN_SIZE_HEIGHT);
-        StackPane display = new StackPane();
+        GridPane display = new GridPane(10, 10);
 
         if (getParameters().getRaw().isEmpty()) {
             System.out.println("Please input a file name");
@@ -75,8 +75,12 @@ public class Main extends Application {
             }
         });
 
-        buttons.getChildren().addAll(pause, restart);
-        display.getChildren().addAll(chart, population.getDisplayGUI(), population.getAgentHistory(), buttons);
+
+        buttons.getChildren().addAll(pause, new Region(), restart);
+        display.add(chart, 0, 0);
+        display.add(population.getDisplayGUI(), 1, 0);
+        display.add(buttons, 0, 1);
+        display.add(population.getAgentHistory(), 1, 1);
         pane.getChildren().addAll(display);
 
         primaryStage.setScene(scene);

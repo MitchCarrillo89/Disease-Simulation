@@ -24,6 +24,7 @@ public class AgentHistory extends VBox {
         scrollPane.setFitToWidth(true);
         scrollPane.setFitToHeight(true);
 
+        scrollPane.pannableProperty().set(true);
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         getChildren().add(scrollPane);
@@ -45,6 +46,7 @@ public class AgentHistory extends VBox {
 
     public void clearLog() {
         log.clear();
+        startTime = System.currentTimeMillis();
         addLogEntry("program start");
     }
 

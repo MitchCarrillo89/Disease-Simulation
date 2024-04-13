@@ -80,6 +80,7 @@ public class Population {
             population.add(sickAgent);
             this.sick.add(sickAgent);
             id++;
+            agentHistory.addLogEntry(sickAgent + " got sick");
         }
 
         for (int i = 0; i < immune; i++) {
@@ -234,9 +235,8 @@ public class Population {
 
     public void updateSick() {
         for (Agent agent : population) {
-            if (agent.getState() == State.SICK && !sick.contains(agent)) {
+            if (agent.getState() == State.SICK) {
                 sick.add(agent);
-                agentHistory.addLogEntry(agent + " got sick");
             }
             if (agent.getState() != State.SICK)
                 sick.remove(agent);
@@ -245,8 +245,10 @@ public class Population {
 
     public void updateHealthy() {
         for (Agent agent : population) {
-            if (agent.getState() == State.SICK)
+            if (agent.getState() == State.SICK && healthy.contains(agent)) {
                 healthy.remove(agent);
+                agentHistory.addLogEntry(agent + " got sick");
+            }
             if (agent.getState() == State.IMMUNE && !healthy.contains(agent)) {
                 healthy.add(agent);
                 agentHistory.addLogEntry(agent + " became immune");
