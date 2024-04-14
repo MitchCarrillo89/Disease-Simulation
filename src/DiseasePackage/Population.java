@@ -257,6 +257,8 @@ public class Population {
      *
      */
     public void start() {
+        running.set(true);
+
         // Submit each agent in the population to the executor service for execution
         for (Agent agent : population) {
             executorService.submit(agent);
@@ -270,35 +272,6 @@ public class Population {
     public void stop() {
         // Shuts down the executor service immediately, interrupting any executing tasks and preventing new tasks from starting
         executorService.shutdownNow();
-    }
-
-    /**
-     * Pauses the simulation by setting the running state to false and marking the simulation as paused.
-     * This will stop the agents from executing their tasks without terminating the simulation.
-     */
-    public void pause() {
-        // Sets the running state to false to stop agents from executing tasks
-        running.set(false);
-        // Marks the simulation as paused
-        isPaused = true;
-    }
-
-
-    /**
-     * Resumes the simulation by setting the running state to true and using a synchronized block
-     * to notify all waiting threads. This allows the agents to continue executing their tasks.
-     */
-    public void resume() {
-        // Sets the running state to true to allow agents to execute tasks
-        running.set(true);
-        // Notifies all waiting threads that the simulation can continue
-        Platform.runLater(() -> {
-            synchronized (lock) {
-                lock.notifyAll();
-                // Marks the simulation as no longer paused
-                isPaused = false;
-            }
-        });
     }
 
     /**
@@ -327,10 +300,11 @@ public class Population {
             throw new InterruptedException("Interruption during reset");
         }
 
-        // Clear the population and agent state sets
+        // Clear the population, agent state sets, and history log
         population.clear();
         sick.clear();
         healthy.clear();
+        agentHistory.clearLog();
 
         // Reset the paused state and initialize the executor service with a fixed thread pool
         isPaused = false;
@@ -340,12 +314,19 @@ public class Population {
         initPopulation(sickAgents, immuneAgents);
         setUpPositions(population);
 
-        // Reinitialize the display with the new population of agents and clear the history log
+        // Reinitialize the display with the new population of agents
         displayGUI.initAgents(population);
-        agentHistory.clearLog();
 
         // Start the simulation
         start();
+    }
+
+    private void checkEnd() {
+        if (sick.isEmpty()) {
+            executorService.shutdown();
+            agentHistory.addLogEntry("no agents sick, simulation complete");
+            running.set(false);
+        }
     }
 
     /**
@@ -432,15 +413,18 @@ public class Population {
      * - Updates the visual representation of the agents in the display.
      */
     public void updatePopulation() {
-        move();
-        // Update the set of healthy agents based on their state transitions
-        updateHealthy();
-        // Update the set of sick agents based on their state
-        updateSick();
-        // Update the neighbors of each agent based on proximity to other agents within the exposure distance
-        updateNeighbors();
-        // Update the visual representation of the agents in the display
-        Platform.runLater(() -> displayGUI.updateAgents(population));
+        if (running.get()) {
+            move();
+            // Update the set of healthy agents based on their state transitions
+            updateHealthy();
+            // Update the set of sick agents based on their state
+            updateSick();
+            // Update the neighbors of each agent based on proximity to other agents within the exposure distance
+            updateNeighbors();
+            checkEnd();
+            // Update the visual representation of the agents in the display
+            Platform.runLater(() -> displayGUI.updateAgents(population));
+        }
     }
 
     /**
@@ -477,6 +461,10 @@ public class Population {
      */
     public int getHealthy() {
         return healthy.size();
+    }
+
+    public AtomicBoolean getRunning() {
+        return running;
     }
 
 }

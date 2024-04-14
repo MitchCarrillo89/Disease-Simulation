@@ -18,16 +18,14 @@ import javafx.stage.Stage;
 public class Main extends Application {
     private long startTime;
     private Population population;
-    private boolean isPaused = false;
 
     /**
      * Starts the application and initializes the primary stage.
      *
      * @param primaryStage The primary stage for this application.
-     * @throws InterruptedException If the thread is interrupted.
      */
     @Override
-    public void start(Stage primaryStage) throws InterruptedException {
+    public void start(Stage primaryStage) {
         ProgressIndicator progress = new ProgressIndicator();
         progress.setMaxSize(100, 100);
         Scene loading = new Scene(new StackPane(progress), 200, 200);
@@ -36,9 +34,15 @@ public class Main extends Application {
         primaryStage.setTitle("loading...");
         primaryStage.show();
 
+        Thread initializationThread = getThread(primaryStage);
+        initializationThread.start();
+
+    }
+
+    private Thread getThread(Stage primaryStage) {
         Task<Void> initProgram = new Task<>() {
             @Override
-            protected Void call() throws Exception {
+            protected Void call() {
                 initPopulation(primaryStage);
                 return null;
             }
@@ -51,8 +55,7 @@ public class Main extends Application {
 
         Thread initializationThread = new Thread(initProgram);
         initializationThread.setDaemon(true);
-        initializationThread.start();
-
+        return initializationThread;
     }
 
     private void initPopulation(Stage primaryStage) {
@@ -64,7 +67,7 @@ public class Main extends Application {
             return;
         } else {
             // Retrieve the first command-line argument (the file name)
-            String file = getParameters().getRaw().get(0);
+            String file = getParameters().getRaw().getFirst();
 
             // Create a Parser instance to read the configuration file
             Parser parser = new Parser();
@@ -101,19 +104,7 @@ public class Main extends Application {
         GridPane display = new GridPane(10, 10);
 
         // Create a NumberAxis for the x-axis (time) and set its label
-        NumberAxis xAxis = new NumberAxis();
-        xAxis.setLabel("time (sec)");
-
-        // Create a NumberAxis for the y-axis (agents count) and set its label and tick unit
-        NumberAxis yAxis = new NumberAxis();
-        yAxis.setLabel("agents");
-        yAxis.setTickUnit(2);
-
-        // Create an AreaChart with the defined x-axis and y-axis
-        AreaChart<Number, Number> chart = new AreaChart<>(xAxis, yAxis);
-
-        // Disable symbol creation for chart points
-        chart.setCreateSymbols(false);
+        AreaChart<Number, Number> chart = getAreaChart();
 
         // Create a data series for sick agents and set its name
         XYChart.Series<Number, Number> sick = new XYChart.Series<>();
@@ -130,16 +121,8 @@ public class Main extends Application {
         VBox buttons = new VBox();
         buttons.setAlignment(Pos.BOTTOM_CENTER);
 
-        // Create a button for pausing the simulation
-        Button pause = new Button("pause");
-
         // Create a button for restarting the simulation
         Button restart = new Button("restart");
-
-        // Set an event handler for the pause button to handle pausing the simulation
-        pause.setOnMouseClicked(event -> {
-            handlePause(population, pause);
-        });
 
         // Set an event handler for the restart button to handle restarting the simulation
         restart.setOnMouseClicked(event -> {
@@ -150,8 +133,8 @@ public class Main extends Application {
             }
         });
 
-        // Add pause button, a region for spacing, and restart button to the VBox buttons layout
-        buttons.getChildren().addAll(pause, new Region(), restart);
+        // Add pause button to the VBox buttons layout
+        buttons.getChildren().addAll(restart);
 
         // Add the chart to the display grid in the first cell (0, 0)
         display.add(chart, 0, 0);
@@ -201,8 +184,26 @@ public class Main extends Application {
         // Set an event handler to stop the population simulation and close the primary stage when the window is closed
         primaryStage.setOnCloseRequest(e -> {
             population.stop();
+            timer.stop();
             primaryStage.close();
         });
+    }
+
+    private static AreaChart<Number, Number> getAreaChart() {
+        NumberAxis xAxis = new NumberAxis();
+        xAxis.setLabel("time (sec)");
+
+        // Create a NumberAxis for the y-axis (agents count) and set its label and tick unit
+        NumberAxis yAxis = new NumberAxis();
+        yAxis.setLabel("agents");
+        yAxis.setTickUnit(2);
+
+        // Create an AreaChart with the defined x-axis and y-axis
+        AreaChart<Number, Number> chart = new AreaChart<>(xAxis, yAxis);
+
+        // Disable symbol creation for chart points
+        chart.setCreateSymbols(false);
+        return chart;
     }
 
     /**
@@ -216,7 +217,7 @@ public class Main extends Application {
      */
     private void updateData(XYChart.Series<Number, Number> sick, XYChart.Series<Number, Number> healthy, Population population) {
         // Only update data if the simulation is not paused
-        if (!isPaused) {
+        if (population.getRunning().get()) {
             // Retrieve the number of sick and healthy agents from the population
             int numSick = population.getSick();
             int numHealthy = population.getHealthy();
@@ -230,32 +231,6 @@ public class Main extends Application {
             healthy.getData().add(new XYChart.Data<>(elapsed, numHealthy));
         }
     }
-
-
-    /**
-     * Handles the pause and play functionality for the simulation.
-     * This method toggles the paused state of the simulation based on the current state,
-     * updating the button text to reflect the new state and calling the appropriate method
-     * in the `Population` class to pause or resume the simulation.
-     *
-     * @param population The `Population` instance that represents the current state of the simulation.
-     * @param pause The `Button` instance representing the pause/play button in the user interface.
-     */
-    private void handlePause(Population population, Button pause) {
-        // Check if the simulation is currently paused
-        if (isPaused) {
-            // If paused, change the button text to "pause" and resume the simulation
-            pause.setText("pause");
-            isPaused = false;
-            population.resume();
-        } else {
-            // If not paused, change the button text to "play" and pause the simulation
-            pause.setText("play");
-            isPaused = true;
-            population.pause();
-        }
-    }
-
 
     /**
      * Handles the restart functionality for the simulation.
@@ -272,9 +247,6 @@ public class Main extends Application {
         // Clear the data from the sick and healthy agent series
         sick.getData().clear();
         healthy.getData().clear();
-
-        // Set the paused state to false to resume the simulation
-        isPaused = false;
 
         // Reset the population to its initial state
         population.reset();

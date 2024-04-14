@@ -52,16 +52,20 @@ Here are the basic instructions for setting up the configuration file:
     - `Incubation Period:` Specify the incubation period (in time steps or real time) between when an agent becomes infected and when they show symptoms.
     - `Sickness Time:` Specify how long an agent remains sick before recovering or dying.
     - `Recovery Probability:` Specify the likelihood (as a percentage) that an agent will recover from the disease once infected.
+    - `Number of Total Agents:` Specify the total number of agents to simulate.
     - `Initial Number of Sick Agents:` Specify the starting number of agents that are infected at the beginning of the simulation.
+    - `Initial Number of Immune Agents:` Specify the starting number of agents that are immune at the beginning of the simulation.
 
 - **Example Configuration:**
     ```
-    Dimensions of Simulation Area: 100x100
-    Exposure Distance: 2.5
-    Incubation Period: 3
-    Sickness Time: 5
-    Recovery Probability: 80
-    Initial Number of Sick Agents: 10
+    100 100
+    25
+    3
+    5
+    0.80
+    25
+    10
+    1
     ```
 
 - **How to Use:** Save your configuration file with the desired parameters in the same directory as the application.  
