@@ -17,7 +17,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class Population {
     private final AtomicBoolean running = new AtomicBoolean(false);
     private ExecutorService executorService;
-    private final Object lock = new Object();
     private final DisplayGUI displayGUI;
     private final AgentHistory agentHistory;
     private final FileDisplay fileDisplay;
@@ -30,7 +29,7 @@ public class Population {
     private final int exposureDist;
     private final Set<Agent> population;
     private final Set<Agent> sick;
-    private final Set<Agent> immune;
+    private final Set<Agent> infected;
     private final Set<Agent> healthy;
     private final Disease disease;
     private boolean isPaused;
@@ -81,7 +80,7 @@ public class Population {
         // Initialize the population and health state sets
         this.population = new HashSet<>(numAgents);
         this.sick = new HashSet<>(sickAgents);
-        this.immune = new HashSet<>(immuneAgents);
+        this.infected = new HashSet<>();
         this.healthy = new HashSet<>();
         this.exposureDist = exposureDist;
         this.disease = new Disease(recoveryProb, incubationPeriod, sicknessTime);
@@ -336,7 +335,7 @@ public class Population {
      * If all agents are not sick or infected, end the simulation
      */
     private void checkEnd() {
-        if (sick.isEmpty()) {
+        if (sick.isEmpty() && infected.isEmpty()) {
             executorService.shutdown();
             agentHistory.addLogEntry("simulation complete");
             running.set(false);
@@ -363,6 +362,21 @@ public class Population {
     }
 
     /**
+     * Updates the set of infected agents based on their current state in the population
+     * Iterates over the total agents, if agent is infected, add to infected sed
+     * Else, remove it from the infected set
+     */
+    private void updateInfected() {
+        for (Agent agent : population) {
+            if (agent.getState() == State.INFECTED) {
+                infected.add(agent);
+            } else {
+                infected.remove(agent);
+            }
+        }
+    }
+
+    /**
      * Updates the set of healthy agents based on their current state in the population.
      * This method iterates over all agents in the population and performs the following actions:
      * - If an agent is sick and is in the 'healthy' set, it removes the agent from the set and logs that the agent got sick.
@@ -382,6 +396,7 @@ public class Population {
                 agentHistory.addLogEntry(agent + " became immune");
             }
 
+            // If the agent is dead and in the sick set, log that the agent has died
             if (agent.getState() == State.DEAD && sick.contains(agent)) {
                 agentHistory.addLogEntry(agent + " died");
             }
@@ -433,8 +448,11 @@ public class Population {
             updateHealthy();
             // Update the set of sick agents based on their state
             updateSick();
+            // Update the set of infected agents based on their state
+            updateInfected();
             // Update the neighbors of each agent based on proximity to other agents within the exposure distance
             updateNeighbors();
+            // Check if the simulation should end
             checkEnd();
             // Update the visual representation of the agents in the display
             Platform.runLater(() -> displayGUI.updateAgents(population));
