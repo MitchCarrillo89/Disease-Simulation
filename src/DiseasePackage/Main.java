@@ -2,13 +2,15 @@ package DiseasePackage;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
-import javafx.geometry.Insets;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.chart.AreaChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
@@ -26,19 +28,34 @@ public class Main extends Application {
      */
     @Override
     public void start(Stage primaryStage) throws InterruptedException {
-        // Define the screen width and height for the application
-        int SCREEN_SIZE_WIDTH = 500;
-        int SCREEN_SIZE_HEIGHT = 500;
+        ProgressIndicator progress = new ProgressIndicator();
+        progress.setMaxSize(100, 100);
+        Scene loading = new Scene(new StackPane(progress), 200, 200);
+        primaryStage.setScene(loading);
 
-        // Create a new pane to hold the UI components
-        Pane pane = new Pane();
+        primaryStage.setTitle("loading...");
+        primaryStage.show();
 
-        // Create a new scene using the pane with specified width and height
-        Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH + 500, SCREEN_SIZE_HEIGHT);
+        Task<Void> initProgram = new Task<>() {
+            @Override
+            protected Void call() throws Exception {
+                initPopulation(primaryStage);
+                return null;
+            }
+        };
 
-        // Create a new GridPane layout with specified number of rows and columns
-        GridPane display = new GridPane(20, 20);
+        initProgram.setOnFailed(event -> {
+            // Handle initialization failure
+            System.err.println("Initialization failed: " + initProgram.getException().getMessage());
+        });
 
+        Thread initializationThread = new Thread(initProgram);
+        initializationThread.setDaemon(true);
+        initializationThread.start();
+
+    }
+
+    private void initPopulation(Stage primaryStage) {
         // Check if command-line parameters are provided
         if (getParameters().getRaw().isEmpty()) {
             // If no parameters are provided, print an error message
@@ -54,6 +71,13 @@ public class Main extends Application {
 
             // Read the configuration file and initialize the population list
             population = parser.readConfigFile(file);
+            Platform.runLater(() -> {
+                try {
+                    initScene(primaryStage);
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            });
         }
 
         // Check if the population data was successfully loaded
@@ -61,9 +85,20 @@ public class Main extends Application {
             // If the population data is null (failed to load), print an error message
             System.out.println("Could not run program");
             // Exit the method since the program cannot continue without valid population data
-            return;
         }
+    }
+    private void initScene(Stage primaryStage) throws InterruptedException {
+        // Define the screen width and height for the application
+        int SCREEN_SIZE_WIDTH = 500;
+        int SCREEN_SIZE_HEIGHT = 500;
 
+        // Create a new pane to hold the UI components
+        Pane pane = new Pane();
+        // Create a new scene using the pane with specified width and height
+        Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH + 500, SCREEN_SIZE_HEIGHT);
+
+        // Create a new GridPane layout with specified number of rows and columns
+        GridPane display = new GridPane(10, 10);
 
         // Create a NumberAxis for the x-axis (time) and set its label
         NumberAxis xAxis = new NumberAxis();
@@ -114,8 +149,6 @@ public class Main extends Application {
                 throw new RuntimeException(e);
             }
         });
-
-
 
         // Add pause button, a region for spacing, and restart button to the VBox buttons layout
         buttons.getChildren().addAll(pause, new Region(), restart);
@@ -170,7 +203,6 @@ public class Main extends Application {
             population.stop();
             primaryStage.close();
         });
-
     }
 
     /**

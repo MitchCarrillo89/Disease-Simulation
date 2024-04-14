@@ -4,21 +4,29 @@ import javafx.geometry.Pos;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.Rectangle;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
 public class DisplayGUI extends StackPane {
-    private Map<Agent, Circle> agents;
-    private Map<Agent, Circle> sick;
-    private boolean increaseOpacity = true;
-    private final double increment = 0.009;
+    private final Map<Agent, Circle> agents;
+    private final Map<Agent, Circle> sick;
+    private final int width;
+    private final int height;
+    private final int radius;
+    private final int exposureDist;
 
-    public DisplayGUI() {
+    public DisplayGUI(int width, int height, int radius, int exposureDist) {
+        this.width = width;
+        this.height = height;
+        this.radius = radius;
+        this.exposureDist = exposureDist;
+
         agents = new HashMap<>();
         sick = new HashMap<>();
-        setPrefSize(375, 200+25);
+        setPrefSize(width + radius, height + radius);
         setAlignment(Pos.CENTER);
         setStyle("-fx-border-color: black; " +
                 "-fx-border-width: 1px; " +
@@ -29,11 +37,15 @@ public class DisplayGUI extends StackPane {
         agents.clear();
         getChildren().clear();
 
+        Rectangle background = new Rectangle(width+radius, height+radius, Color.GHOSTWHITE);
+        background.setStroke(Color.BLACK);
+        getChildren().add(background);
+
         for (Agent agent : population) {
             double x = agent.getXPosition();
             double y = agent.getYPosition();
 
-            Circle circle = new Circle(x, y, 5);
+            Circle circle = new Circle(radius);
             circle.setTranslateX(x);
             circle.setTranslateY(y);
 
@@ -64,7 +76,6 @@ public class DisplayGUI extends StackPane {
                 getChildren().remove(exposure);
             }
             if (exposure != null) {
-                //blink(exposure);
                 exposure.setTranslateX(x);
                 exposure.setTranslateY(y);
             }
@@ -95,7 +106,7 @@ public class DisplayGUI extends StackPane {
         double x = agent.getXPosition();
         double y = agent.getYPosition();
 
-        double exposureRadius = 5;
+        double exposureRadius = radius + exposureDist;
 
         Circle exposure = new Circle(x, y, exposureRadius);
         exposure.setTranslateX(x);
@@ -103,34 +114,9 @@ public class DisplayGUI extends StackPane {
 
         exposure.setStroke(Color.DARKRED);
         exposure.setFill(null);
-        exposure.setOpacity(1);
+        exposure.setOpacity(0.25);
 
         getChildren().add(exposure);
         sick.put(agent, exposure);
-    }
-
-    private void blink(Circle circle) {
-        double currentOpacity = circle.getOpacity();
-
-        double newOpacity;
-
-        if (increaseOpacity) {
-            newOpacity = currentOpacity + increment;
-            if (newOpacity >= 1.0) {
-                newOpacity = 1.0;
-                increaseOpacity = false;
-            } else {
-                newOpacity = currentOpacity + increment;
-            }
-        } else {
-            newOpacity = currentOpacity - increment;
-            if (newOpacity <= 0.0) {
-                newOpacity = 0.0;
-                increaseOpacity = true;
-            } else {
-                newOpacity = currentOpacity - increment;
-            }
-        }
-        circle.setOpacity(newOpacity);
     }
 }

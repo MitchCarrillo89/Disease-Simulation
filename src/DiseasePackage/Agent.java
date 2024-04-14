@@ -1,8 +1,6 @@
 package DiseasePackage;
 
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -16,11 +14,13 @@ public class Agent implements Runnable {
     private final int id;
     private State state;
     private Disease disease;
+    private long startSick;
     private long startTime;
     private final Set<Agent> neighbors;
     private BlockingQueue<Transmission> queue;
     public Agent(int id) {
         this.id = id;
+        this.startTime = System.currentTimeMillis();
         this.neighbors = new HashSet<>();
         this.queue = new LinkedBlockingQueue<>();
     }
@@ -28,6 +28,7 @@ public class Agent implements Runnable {
     public Agent(int id, Disease disease) {
         this.id = id;
         this.startTime = System.currentTimeMillis();
+        this.startSick = System.currentTimeMillis();
         this.disease = disease;
         this.neighbors = new HashSet<>();
         this.queue = new LinkedBlockingQueue<>();
@@ -38,9 +39,6 @@ public class Agent implements Runnable {
     }
     public void setState(State state) {
         this.state = state;
-    }
-    public Disease getDisease() {
-        return disease;
     }
     public double getXPosition() {
         return x;
@@ -71,79 +69,50 @@ public class Agent implements Runnable {
         this.yDir = -yDir;
     }
 
-    //TODO Changed from a grid to a list
     public void setNeighbors(Set<Agent> neighboringAgents) {
         neighbors.addAll(neighboringAgents);
     }
 
-    private void sendTransmission() {
-        // Use a set to keep track of neighbors that have already been infected
-        Set<Agent> alreadyInfectedNeighbors = new HashSet<>();
-
-        // Iterate over a copy of neighbors outside the synchronized block to avoid contention
-        Set<Agent> neighborCopy;
-        synchronized (neighbors) {
-            neighborCopy = new HashSet<>(neighbors);
-        }
-
-        // Iterate over the copy of neighbors
-        for (Agent neighbor : neighborCopy) {
-            // Check if the agent is sick and the neighbor is vulnerable
-            if (state == State.SICK && neighbor.getState() == State.VULNERABLE) {
-                // Check if the neighbor has already been infected by this agent
-                if (!alreadyInfectedNeighbors.contains(neighbor)) {
-                    // Send transmission if the neighbor has not already been infected
+    private void sendTransmission() throws InterruptedException {
+        synchronized(this) {
+            for (Agent neighbor : neighbors) {
+                if (state == State.SICK && neighbor.getState() == State.VULNERABLE) {
                     Transmission msg = new Transmission(state, disease);
-                    System.out.println(this + " sent disease to " + neighbor);
                     neighbor.receiveTransmission(msg);
-
-                    // Add the neighbor to the set of already infected neighbors
-                    alreadyInfectedNeighbors.add(neighbor);
                 }
             }
         }
     }
 
-
-
     private void receiveTransmission(Transmission msg) {
-        queue.add(msg); // No need to synchronize here, BlockingQueue is thread-safe
+        queue.add(msg);
     }
 
-
     private void processTransmission(Transmission msg) throws InterruptedException {
-        boolean isStateUpdated = false;
-        synchronized (this) {
-            if (disease == null) {
-                this.disease = msg.getDisease();
-                System.out.println(this + " is in the process of getting infected");
-                isStateUpdated = true;
-            }
-        }
-
-        // Perform sleep outside of synchronization
-        if (isStateUpdated) {
-            Thread.sleep(disease.getIncubationPeriod() * 1000L);
-            setState(State.SICK);
-            System.out.println(this + " is infected");
+        synchronized(this) {
+            this.disease = msg.getDisease();
+            setState(State.INFECTED);
             startTime = System.currentTimeMillis();
         }
     }
 
-    private void becomeSick() {
-        setState(State.SICK);
-        startTime = System.currentTimeMillis();
+    private void trySick() throws InterruptedException {
+        long timeElapsed = System.currentTimeMillis() - startTime;
+        if (timeElapsed >= disease.getIncubationPeriod() * 1000L) {
+            setState(State.SICK);
+            startSick = System.currentTimeMillis();
+        }
     }
-
-    private void tryRecovery() {
+    private void tryRecovery() throws InterruptedException {
         double attempt = ThreadLocalRandom.current().nextDouble(0, 1);
-        long sickTime = System.currentTimeMillis() - startTime;
+        long sickTime = System.currentTimeMillis() - startSick;
 
-        if (attempt <= disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime() * 1000L) {
+        if (sickTime >= disease.getSicknessTime() * 1000L) {
+            if (attempt > disease.getRecoveryProbability()) {
                 setState(State.IMMUNE);
-                System.out.println(this + " has recovered");
-        } else if (attempt > disease.getRecoveryProbability() && sickTime >= disease.getSicknessTime() * 1000L) {
-            setState(State.DEAD);
+            } else {
+                setState(State.DEAD);
+            }
         }
     }
 
@@ -154,28 +123,23 @@ public class Agent implements Runnable {
                 if (state == State.IMMUNE || state == State.DEAD) {
                     Thread.currentThread().interrupt();
                     return;
-                }
-
-                if (state == State.SICK) {
+                } else if (state == State.SICK) {
                     tryRecovery();
                     sendTransmission();
-                }
 
-                if (state == State.VULNERABLE && !queue.isEmpty()) {
+                } else if (state == State.INFECTED) {
+                    trySick();
+                } else if (state == State.VULNERABLE && !queue.isEmpty()) {
                     Transmission msg = queue.take();
                     processTransmission(msg);
                 }
 
+                Thread.sleep(100);
             } catch (InterruptedException e) {
                 System.out.println(this + " was interrupted");
                 Thread.currentThread().interrupt();
             }
         }
-    }
-
-    //TODO added to get ID to see what is in the circle
-    public int getID(){
-        return id;
     }
 
     @Override

@@ -3,9 +3,7 @@ package DiseasePackage;
 import javafx.application.Platform;
 
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Population {
@@ -20,8 +18,6 @@ public class Population {
     private final int width;
     private final int height;
     private final int radius;
-    private int moveDistance;
-    private int moveDelay;
     private final int exposureDist;
     private final Set<Agent> population;
     private final Set<Agent> sick;
@@ -58,9 +54,6 @@ public class Population {
             throw new IllegalArgumentException("Height must be greater than 0");
         }
 
-        // Initialize the display and agent history
-        this.displayGUI = new DisplayGUI();
-        this.agentHistory = new AgentHistory();
 
         // Store the provided parameters in instance variables
         this.numAgents = numAgents;
@@ -70,6 +63,10 @@ public class Population {
         this.width = width;
         this.height = height;
         this.radius = 5;
+
+        // Initialize the display and agent history
+        this.displayGUI = new DisplayGUI(width, height, radius, exposureDist);
+        this.agentHistory = new AgentHistory();
 
         // Initialize the population and health state sets
         this.population = new HashSet<>(numAgents);
@@ -152,21 +149,20 @@ public class Population {
         // Create a random number generator
         Random randomPos = new Random();
 
-        // Assign random positions and random initial directions to agents
+        // Assign random positions and initial directions to agents
         for (Agent agent : population) {
-            // Calculate random x and y coordinates within the width and height of the simulation area,
-            // considering the bounds specified in the move method
-            // Lower bound (-200, -175) as seen in the move method
-            double x = randomPos.nextDouble() * (width - 20) + 10; // From 10 to width - 10
-            double y = randomPos.nextDouble() * (height - 20) + 10; // From 10 to height - 10
-
-            // Set the agent's position
+            double minX = -width/2.0 + radius;
+            double maxX = width/2.0 - radius;
+            double minY = -height/2.0 + radius;
+            double maxY = height/2.0 - radius;
+            // Calculate random x and y coordinates within the width and height of the simulation area
+            double x = randomPos.nextDouble() * (maxX - minX) + minX;
+            double y = randomPos.nextDouble() * (maxY - minY) + minY;
             agent.setPosition(x, y);
 
-            // Generate a random initial direction for the agent
-            double angle = randomPos.nextDouble() * 2 * Math.PI; // Random angle between 0 and 2π
-            double xDir = Math.cos(angle); // Calculate x-direction from the angle
-            double yDir = Math.sin(angle); // Calculate y-direction from the angle
+            // Set initial direction for the agent
+            double xDir = 0.5; // Initial x-direction
+            double yDir = 0.5; // Initial y-direction
             agent.setDir(xDir, yDir);
         }
 
@@ -178,16 +174,14 @@ public class Population {
             // Iterate through the population to find neighbors
             for (Agent otherAgent : population) {
                 // Skip the current agent and check distance to other agents
-                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist) {
+                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist + radius) {
                     neighboringAgents.add(otherAgent);
                 }
             }
-
             // Assign the set of neighboring agents to the current agent
             agent.setNeighbors(neighboringAgents);
         }
     }
-
 
 
     /**
@@ -237,13 +231,13 @@ public class Population {
 
                 // Check if the agent would move beyond the left or right boundaries of the simulation area
                 // If so, reverse the agent's x-direction
-                if (x + xDir < -200 || x + xDir > width - 10) {
+                if (x + xDir < -width/2.0 + radius || x + xDir > width/2.0 - radius) {
                     agent.reverseXDir();
                 }
 
                 // Check if the agent would move beyond the top or bottom boundaries of the simulation area
                 // If so, reverse the agent's y-direction
-                if (y + yDir < -175 || y + yDir > height - 10) {
+                if (y + yDir < -height/2.0 + radius || y + yDir > height/2.0 - radius) {
                     agent.reverseYDir();
                 }
 
@@ -261,15 +255,13 @@ public class Population {
      * The method continues running until the simulation ends.
      * If the simulation is paused, the method waits for the simulation to resume.
      *
-     * @throws InterruptedException if the current thread is interrupted while waiting for the simulation to resume.
      */
-    public void start() throws InterruptedException {
+    public void start() {
         // Submit each agent in the population to the executor service for execution
         for (Agent agent : population) {
             executorService.submit(agent);
         }
     }
-
 
     /**
      * Stops the simulation by shutting down the executor service immediately.
@@ -362,26 +354,16 @@ public class Population {
      * If an agent is no longer sick, it is removed from the 'sick' set.
      */
     public void updateSick() {
-        // Create sets to keep track of agents to add or remove
-        Set<Agent> agentsToAdd = new HashSet<>();
-        Set<Agent> agentsToRemove = new HashSet<>();
-
         // Iterate over all agents in the population
         for (Agent agent : population) {
-            // If the agent is sick, add it to the agentsToAdd set
+            // If the agent is sick, add it to the 'sick' set
             if (agent.getState() == State.SICK) {
-                agentsToAdd.add(agent);
+                sick.add(agent);
             }
-            // If the agent is not sick, add it to the agentsToRemove set
-            else {
-                agentsToRemove.add(agent);
+            // If the agent is not sick, remove it from the 'sick' set
+            if (agent.getState() != State.SICK) {
+                sick.remove(agent);
             }
-        }
-
-        // Synchronize on the 'sick' set when modifying it
-        synchronized (sick) {
-            sick.addAll(agentsToAdd);
-            sick.removeAll(agentsToRemove);
         }
     }
 
@@ -404,6 +386,10 @@ public class Population {
                 healthy.add(agent);
                 agentHistory.addLogEntry(agent + " became immune");
             }
+
+            if (agent.getState() == State.DEAD && sick.contains(agent)) {
+                agentHistory.addLogEntry(agent + " died");
+            }
         }
     }
 
@@ -425,17 +411,13 @@ public class Population {
             // Check each other agent in the population
             for (Agent otherAgent : population) {
                 // If the other agent is not the current agent and is within the exposure distance
-                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist - 10) {
+                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist) {
                     // Add the other agent to the set of neighboring agents
                     neighboringAgents.add(otherAgent);
                 }
             }
             // Set the neighbors for the current agent
             agent.setNeighbors(neighboringAgents);
-//            System.out.println(agent + " neighbors: ");
-//            for (Agent neighbor : neighboringAgents) {
-//                System.out.println("\t" + neighbor);
-//            }
         }
     }
 
@@ -450,22 +432,15 @@ public class Population {
      * - Updates the visual representation of the agents in the display.
      */
     public void updatePopulation() {
-        moveAsync();
-    }
-
-    private void moveAsync() {
-        executorService.submit(() -> {
-            // Move agents based on their current direction and position
-            move();
-            // Update the set of sick agents based on their state
-            updateSick();
-            // Update the set of healthy agents based on their state transitions
-            updateHealthy();
-            // Update the neighbors of each agent based on proximity to other agents within the exposure distance
-            updateNeighbors();
-            // Update the visual representation of the agents in the display
-            Platform.runLater(() -> displayGUI.updateAgents(population));
-        });
+        move();
+        // Update the set of healthy agents based on their state transitions
+        updateHealthy();
+        // Update the set of sick agents based on their state
+        updateSick();
+        // Update the neighbors of each agent based on proximity to other agents within the exposure distance
+        updateNeighbors();
+        // Update the visual representation of the agents in the display
+        Platform.runLater(() -> displayGUI.updateAgents(population));
     }
 
     /**
