@@ -17,7 +17,7 @@ public class AgentHistory extends VBox {
         log = new TextArea();
         log.setEditable(false);
 
-        log.setText("program start \n");
+        log.setText("simulation start \n");
         startTime = System.currentTimeMillis();
 
         ScrollPane scrollPane = new ScrollPane(log);
@@ -33,11 +33,11 @@ public class AgentHistory extends VBox {
     public void addLogEntry(String entry) {
         long elapsedTime = System.currentTimeMillis() - startTime;
 
-        long secs = elapsedTime / 1000;
-        long min = secs/60;
-        long sec = secs & 60;
+        long mins = (elapsedTime/1000)/60;
+        long secs = (elapsedTime/1000) % 60;
+        long millis = elapsedTime % 1000;
 
-        String timeSet = String.format("%02d:%02d", min, sec);
+        String timeSet = String.format("%02d:%02d:%03d", mins, secs, millis);
 
         Platform.runLater(() -> {
             log.appendText("Time: " + timeSet + " | " + entry + "\n");
@@ -47,7 +47,7 @@ public class AgentHistory extends VBox {
     public void clearLog() {
         log.clear();
         startTime = System.currentTimeMillis();
-        addLogEntry("program start");
+        addLogEntry("simulation start");
     }
 
 }

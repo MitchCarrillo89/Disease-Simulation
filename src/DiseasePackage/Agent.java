@@ -134,7 +134,7 @@ public class Agent implements Runnable {
                     processTransmission(msg);
                 }
 
-                Thread.sleep(100);
+                Thread.sleep(50);
             } catch (InterruptedException e) {
                 System.out.println(this + " was interrupted");
                 Thread.currentThread().interrupt();
@@ -144,6 +144,6 @@ public class Agent implements Runnable {
 
     @Override
     public String toString() {
-        return "Agent " + id;
+        return "agent " + id;
     }
 }
