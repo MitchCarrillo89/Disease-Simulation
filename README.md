@@ -40,11 +40,12 @@ Users can adjust the following parameters in a configuration file to customize t
 
 ## How to Use the Configuration File
 The configuration file is a crucial part of customizing the Disease Simulation to your desired parameters.  
-The configuration file is a simple text file that allows you to set various simulation parameters.  
+The configuration file is a simple text file that allows you to set various simulation parameters. If no values are 
+specified to certain parameter(s), the file defaults to the base values as stated in the Lab  4 pdf.
 Here are the basic instructions for setting up the configuration file:
 
 - **File Format:** The configuration file is a plain text file (e.g., `config.txt`) containing key-value pairs.  
-  Each line in the file should specify a parameter name and its value, separated by a colon (`:`) or equals sign (`=`).
+  Each line in the file should specify its value. Keep in mind, the configuration file parameters are order-specific. 
 
 - **Parameters:** Include the following parameters in your configuration file:
     - `Dimensions of Simulation Area:` Specify the width and height of the simulation area.

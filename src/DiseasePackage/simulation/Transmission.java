@@ -1,4 +1,4 @@
-package DiseasePackage;
+package DiseasePackage.simulation;
 
 /**
  * Class representing a transmission event in a disease simulation.

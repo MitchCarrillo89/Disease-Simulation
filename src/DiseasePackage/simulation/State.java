@@ -1,4 +1,4 @@
-package DiseasePackage;
+package DiseasePackage.simulation;
 
 /**
  * Enumeration representing the possible states of an agent in a disease simulation.

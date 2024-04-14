@@ -1,6 +1,8 @@
-package DiseasePackage;
+package DiseasePackage.simulation;
 
-
+/**
+ * Class that holds information on the disease
+ */
 public class Disease {
     private final double recoveryProbability;
     private final int incubationPeriod;

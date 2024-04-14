@@ -1,4 +1,4 @@
-package DiseasePackage;
+package DiseasePackage.simulation;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -6,6 +6,10 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Class that holds the agent logic.
+ * Runs the logic on a runnable thread
+ */
 public class Agent implements Runnable {
     private double x;
     private double y;
@@ -17,7 +21,7 @@ public class Agent implements Runnable {
     private long startSick;
     private long startTime;
     private final Set<Agent> neighbors;
-    private BlockingQueue<Transmission> queue;
+    private final BlockingQueue<Transmission> queue;
 
     /**
      * Constructs a new Agent instance with the specified ID.
@@ -149,7 +153,9 @@ public class Agent implements Runnable {
      * @param neighboringAgents the set of agents to be added to the neighbors list
      */
     public void setNeighbors(Set<Agent> neighboringAgents) {
-        neighbors.addAll(neighboringAgents);
+        if (state == State.SICK) {
+            neighbors.addAll(neighboringAgents);
+        }
     }
 
 
@@ -252,7 +258,7 @@ public class Agent implements Runnable {
      * - If the agent is in the INFECTED state, it checks whether the incubation period has elapsed and transitions to the SICK state using `trySick()`.
      * - If the agent is in the VULNERABLE state and the queue contains messages, it processes a transmission message using `processTransmission(msg)`.
      * <p>
-     * After processing the agent's state, the method sleeps for 100 milliseconds to control the loop's iteration speed.
+     * After processing the agent's state, the method sleeps for 50 milliseconds to control the loop's iteration speed.
      * <p>
      * If the thread is interrupted, the method catches an `InterruptedException`, logs a message indicating interruption, and interrupts the current thread.
      */

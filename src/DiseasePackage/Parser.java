@@ -1,5 +1,7 @@
 package DiseasePackage;
 
+import DiseasePackage.simulation.Population;
+
 import java.io.*;
 import java.util.*;
 

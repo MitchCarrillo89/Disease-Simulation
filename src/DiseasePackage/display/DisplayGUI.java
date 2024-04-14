@@ -1,5 +1,7 @@
-package DiseasePackage;
+package DiseasePackage.display;
 
+import DiseasePackage.simulation.Agent;
+import DiseasePackage.simulation.State;
 import javafx.geometry.Pos;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;

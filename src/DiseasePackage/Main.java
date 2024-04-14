@@ -1,5 +1,6 @@
 package DiseasePackage;
 
+import DiseasePackage.simulation.Population;
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -12,9 +13,16 @@ import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.*;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 
+/**
+ * Main class of the program. Holds the main method to run the simulation
+ */
 public class Main extends Application {
     private long startTime;
     private Population population;
@@ -39,6 +47,12 @@ public class Main extends Application {
 
     }
 
+    /**
+     * Initializes a new thread with a task for setting up the population/program
+     * If the task fails, exit the program
+     * @param primaryStage the primary stage of the application
+     * @return the initialization thread
+     */
     private Thread getThread(Stage primaryStage) {
         Task<Void> initProgram = new Task<>() {
             @Override
@@ -51,6 +65,7 @@ public class Main extends Application {
         initProgram.setOnFailed(event -> {
             // Handle initialization failure
             System.err.println("Initialization failed: " + initProgram.getException().getMessage());
+            primaryStage.close();
         });
 
         Thread initializationThread = new Thread(initProgram);
@@ -58,6 +73,11 @@ public class Main extends Application {
         return initializationThread;
     }
 
+    /**
+     * Initializes a new population from parsing in the command line args
+     * Sets up the simulation scene according to the population
+     * @param primaryStage the primary stage of the application
+     */
     private void initPopulation(Stage primaryStage) {
         // Check if command-line parameters are provided
         if (getParameters().getRaw().isEmpty()) {
@@ -90,15 +110,21 @@ public class Main extends Application {
             // Exit the method since the program cannot continue without valid population data
         }
     }
+
+    /**
+     * Initializes the scene and its components for the simulation
+     * @param primaryStage the primary stage of the application
+     * @throws InterruptedException if the thread managing the simulation is interrupted during the reset process
+     */
     private void initScene(Stage primaryStage) throws InterruptedException {
         // Define the screen width and height for the application
-        int SCREEN_SIZE_WIDTH = 500;
-        int SCREEN_SIZE_HEIGHT = 500;
+        int SCREEN_SIZE_WIDTH = 1000;
+        int SCREEN_SIZE_HEIGHT = 650;
 
         // Create a new pane to hold the UI components
         Pane pane = new Pane();
         // Create a new scene using the pane with specified width and height
-        Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH + 500, SCREEN_SIZE_HEIGHT);
+        Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH, SCREEN_SIZE_HEIGHT);
 
         // Create a new GridPane layout with specified number of rows and columns
         GridPane display = new GridPane(10, 10);
@@ -133,8 +159,14 @@ public class Main extends Application {
             }
         });
 
-        // Add pause button to the VBox buttons layout
-        buttons.getChildren().addAll(restart);
+        // Create a button for saving a custom config file
+        Button save = getSave(primaryStage);
+
+        // Create a button for loading in a config file
+        Button load = getLoad(primaryStage);
+
+        // Add restart, save, and load buttons to the VBox buttons layout
+        buttons.getChildren().addAll(restart, save, load);
 
         // Add the chart to the display grid in the first cell (0, 0)
         display.add(chart, 0, 0);
@@ -142,11 +174,14 @@ public class Main extends Application {
         // Add the DisplayGUI (the graphical interface for the population) to the display grid in the second cell (1, 0)
         display.add(population.getDisplayGUI(), 1, 0);
 
-        // Add the buttons VBox layout to the display grid in the third cell (0, 1)
-        display.add(buttons, 0, 1);
+        // Add the filed display to the display grid in the third cell (0, 1)
+        display.add(population.getFileDisplay(), 0, 1);
 
         // Add the agent history visualization to the display grid in the fourth cell (1, 1)
         display.add(population.getAgentHistory(), 1, 1);
+
+        // Add the buttons VBox layout to the display grid in the fifth cell (0, 2)
+        display.add(buttons, 0, 2);
 
         // Add the entire display grid pane to the main pane
         pane.getChildren().addAll(display);
@@ -189,6 +224,91 @@ public class Main extends Application {
         });
     }
 
+    /**
+     * Initializes a new save button and its mouse click handler
+     * The button saves the custom config file as a text file in the resources dir
+     * @param primaryStage the primary stage for this application
+     * @return the save button
+     */
+    private Button getSave(Stage primaryStage) {
+        Button save = new Button("save");
+
+        save.setOnMouseClicked(event -> {
+            FileChooser fileChooser = new FileChooser();
+            String path = System.getProperty("user.dir");
+            File resourcesFile = new File(path + "/resources");
+            fileChooser.setInitialDirectory(resourcesFile);
+
+            FileChooser.ExtensionFilter extensionFilter =
+                    new FileChooser.ExtensionFilter("txt files (*.txt)", "*.txt");
+            fileChooser.getExtensionFilters().add(extensionFilter);
+            File file = fileChooser.showSaveDialog(primaryStage);
+
+            if (file != null) {
+                saveFile(population.getFileDisplay().getText(), file);
+            }
+        });
+        return save;
+    }
+
+    /**
+     * Initializes a new load button and its mouse click handler
+     * The button loads in a config file from the resources dir and runs it
+     * @param primaryStage the primary stage for this application
+     * @return the load button
+     */
+    private Button getLoad(Stage primaryStage) {
+        Button load = new Button("load");
+
+        load.setOnMouseClicked(event -> {
+            FileChooser fileChooser = new FileChooser();
+            String path = System.getProperty("user.dir");
+            File resourcesFile = new File(path + "/resources");
+            fileChooser.setInitialDirectory(resourcesFile);
+
+            File file = fileChooser.showOpenDialog(primaryStage);
+
+            if (file != null) {
+                population.stop();
+                primaryStage.close();
+                runFromNewFile(file.getName(), primaryStage);
+            }
+        });
+        return load;
+    }
+
+    /**
+     * Parses in the values from the new loaded config file
+     * Creates a new population from the values and runs a new sim
+     * @param file the file to be read from
+     * @param primaryStage the primary stage for this application
+     */
+    private void runFromNewFile(String file, Stage primaryStage) {
+        Parser parser = new Parser();
+        // Read the configuration file and initialize the population list
+        population = parser.readConfigFile(file);
+        Platform.runLater(() -> {
+            try {
+                initScene(primaryStage);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        // Check if the population data was successfully loaded
+        if (population == null) {
+        // If the population data is null (failed to load), print an error message
+        System.out.println("Could not run program");
+        // Exit the method since the program cannot continue without valid population data
+    }
+    }
+
+    /**
+     * Initializes a new area chart representing the growth of illness
+     * x-axis represents the time in sec
+     * y-axis represents the number of agents
+     * @return area chart representing the growth of illness
+     */
     private static AreaChart<Number, Number> getAreaChart() {
         NumberAxis xAxis = new NumberAxis();
         xAxis.setLabel("time (sec)");
@@ -253,6 +373,22 @@ public class Main extends Application {
 
         // Update the start time for the simulation
         startTime = System.currentTimeMillis();
+    }
+
+    /**
+     * Writes the contents to a file
+     * @param content the file's contents
+     * @param file the file to be written
+     */
+    private void saveFile(String content, File file) {
+        try {
+            FileWriter fileWriter = new FileWriter(file);
+            fileWriter.write(content);
+            fileWriter.close();
+
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     /**

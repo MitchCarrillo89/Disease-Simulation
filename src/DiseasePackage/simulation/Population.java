@@ -1,10 +1,18 @@
-package DiseasePackage;
+package DiseasePackage.simulation;
 
+import DiseasePackage.display.AgentHistory;
+import DiseasePackage.display.DisplayGUI;
+import DiseasePackage.display.FileDisplay;
 import javafx.application.Platform;
 
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Class that sets up the simulation according to the config file params.
+ * Holds the simulation logic
+ */
 
 public class Population {
     private final AtomicBoolean running = new AtomicBoolean(false);
@@ -12,6 +20,7 @@ public class Population {
     private final Object lock = new Object();
     private final DisplayGUI displayGUI;
     private final AgentHistory agentHistory;
+    private final FileDisplay fileDisplay;
     private final int numAgents;
     private final int sickAgents;
     private final int immuneAgents;
@@ -64,9 +73,10 @@ public class Population {
         this.height = height;
         this.radius = 5;
 
-        // Initialize the display and agent history
+        // Initialize the display, agent history, and file config display
         this.displayGUI = new DisplayGUI(width, height, radius, exposureDist);
         this.agentHistory = new AgentHistory();
+        this.fileDisplay = new FileDisplay(width, height, exposureDist, incubationPeriod, sicknessTime, recoveryProb, numAgents, sick, immune);
 
         // Initialize the population and health state sets
         this.population = new HashSet<>(numAgents);
@@ -321,10 +331,14 @@ public class Population {
         start();
     }
 
+    /**
+     * Check if the simulation should end.
+     * If all agents are not sick or infected, end the simulation
+     */
     private void checkEnd() {
         if (sick.isEmpty()) {
             executorService.shutdown();
-            agentHistory.addLogEntry("no agents sick, simulation complete");
+            agentHistory.addLogEntry("simulation complete");
             running.set(false);
         }
     }
@@ -446,6 +460,14 @@ public class Population {
     }
 
     /**
+     * Retrieves the file display of the configuration file
+     * @return The FileDisplay instance containing the text values of the configuration file params
+     */
+    public FileDisplay getFileDisplay() {
+        return fileDisplay;
+    }
+
+    /**
      * Retrieves the number of agents currently in the sick state.
      *
      * @return The size of the set of sick agents.
@@ -463,6 +485,10 @@ public class Population {
         return healthy.size();
     }
 
+    /**
+     * Retrieves an AtomicBoolean whether the program is still running or not
+     * @return T/F if the program is still running
+     */
     public AtomicBoolean getRunning() {
         return running;
     }
