@@ -18,7 +18,7 @@ public class DisplayGUI extends StackPane {
     public DisplayGUI() {
         agents = new HashMap<>();
         sick = new HashMap<>();
-        setPrefSize(200+25, 200+25);
+        setPrefSize(375, 200+25);
         setAlignment(Pos.CENTER);
         setStyle("-fx-border-color: black; " +
                 "-fx-border-width: 1px; " +
@@ -95,7 +95,7 @@ public class DisplayGUI extends StackPane {
         double x = agent.getXPosition();
         double y = agent.getYPosition();
 
-        double exposureRadius = 5 + 20;
+        double exposureRadius = 5;
 
         Circle exposure = new Circle(x, y, exposureRadius);
         exposure.setTranslateX(x);

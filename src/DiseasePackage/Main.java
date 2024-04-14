@@ -37,7 +37,7 @@ public class Main extends Application {
         Scene scene = new Scene(pane, SCREEN_SIZE_WIDTH + 500, SCREEN_SIZE_HEIGHT);
 
         // Create a new GridPane layout with specified number of rows and columns
-        GridPane display = new GridPane(10, 10);
+        GridPane display = new GridPane(20, 20);
 
         // Check if command-line parameters are provided
         if (getParameters().getRaw().isEmpty()) {

@@ -77,42 +77,56 @@ public class Agent implements Runnable {
     }
 
     private void sendTransmission() {
-        //TODO sync here
-        synchronized(this) {
-            if (neighbors.isEmpty())
-                return;
-            for (Agent neighbor : neighbors) {
-                if (state == State.SICK && neighbor.getState() == State.VULNERABLE) {
+        // Use a set to keep track of neighbors that have already been infected
+        Set<Agent> alreadyInfectedNeighbors = new HashSet<>();
+
+        // Iterate over a copy of neighbors outside the synchronized block to avoid contention
+        Set<Agent> neighborCopy;
+        synchronized (neighbors) {
+            neighborCopy = new HashSet<>(neighbors);
+        }
+
+        // Iterate over the copy of neighbors
+        for (Agent neighbor : neighborCopy) {
+            // Check if the agent is sick and the neighbor is vulnerable
+            if (state == State.SICK && neighbor.getState() == State.VULNERABLE) {
+                // Check if the neighbor has already been infected by this agent
+                if (!alreadyInfectedNeighbors.contains(neighbor)) {
+                    // Send transmission if the neighbor has not already been infected
                     Transmission msg = new Transmission(state, disease);
                     System.out.println(this + " sent disease to " + neighbor);
                     neighbor.receiveTransmission(msg);
+
+                    // Add the neighbor to the set of already infected neighbors
+                    alreadyInfectedNeighbors.add(neighbor);
                 }
             }
         }
     }
 
+
+
     private void receiveTransmission(Transmission msg) {
-        //TODO sync here
-        synchronized(this) {
-            queue.add(msg);
-            if (msg.getParasite() != null) {
-                System.out.println(this + " received brain-controlling parasite");
-                state = State.UNDEAD;
-            }
-        }
+        queue.add(msg); // No need to synchronize here, BlockingQueue is thread-safe
     }
 
+
     private void processTransmission(Transmission msg) throws InterruptedException {
-        //TODO sync here
-        synchronized(this) {
+        boolean isStateUpdated = false;
+        synchronized (this) {
             if (disease == null) {
                 this.disease = msg.getDisease();
                 System.out.println(this + " is in the process of getting infected");
-                Thread.sleep(disease.getIncubationPeriod() * 1000L);
-                setState(State.SICK);
-                System.out.println(this + " is infected");
-                startTime = System.currentTimeMillis();
+                isStateUpdated = true;
             }
+        }
+
+        // Perform sleep outside of synchronization
+        if (isStateUpdated) {
+            Thread.sleep(disease.getIncubationPeriod() * 1000L);
+            setState(State.SICK);
+            System.out.println(this + " is infected");
+            startTime = System.currentTimeMillis();
         }
     }
 

@@ -152,16 +152,21 @@ public class Population {
         // Create a random number generator
         Random randomPos = new Random();
 
-        // Assign random positions and initial directions to agents
+        // Assign random positions and random initial directions to agents
         for (Agent agent : population) {
-            // Calculate random x and y coordinates within the width and height of the simulation area
-            double x = randomPos.nextDouble() * (width - 2 * radius) + radius;
-            double y = randomPos.nextDouble() * (height - 2 * radius) + radius;
+            // Calculate random x and y coordinates within the width and height of the simulation area,
+            // considering the bounds specified in the move method
+            // Lower bound (-200, -175) as seen in the move method
+            double x = randomPos.nextDouble() * (width - 20) + 10; // From 10 to width - 10
+            double y = randomPos.nextDouble() * (height - 20) + 10; // From 10 to height - 10
+
+            // Set the agent's position
             agent.setPosition(x, y);
 
-            // Set initial direction for the agent
-            double xDir = 0.5; // Initial x-direction
-            double yDir = 0.5; // Initial y-direction
+            // Generate a random initial direction for the agent
+            double angle = randomPos.nextDouble() * 2 * Math.PI; // Random angle between 0 and 2π
+            double xDir = Math.cos(angle); // Calculate x-direction from the angle
+            double yDir = Math.sin(angle); // Calculate y-direction from the angle
             agent.setDir(xDir, yDir);
         }
 
@@ -173,14 +178,16 @@ public class Population {
             // Iterate through the population to find neighbors
             for (Agent otherAgent : population) {
                 // Skip the current agent and check distance to other agents
-                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist + 5) {
+                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist) {
                     neighboringAgents.add(otherAgent);
                 }
             }
+
             // Assign the set of neighboring agents to the current agent
             agent.setNeighbors(neighboringAgents);
         }
     }
+
 
 
     /**
@@ -230,13 +237,13 @@ public class Population {
 
                 // Check if the agent would move beyond the left or right boundaries of the simulation area
                 // If so, reverse the agent's x-direction
-                if (x + xDir < 0 || x + xDir > width - 20) {
+                if (x + xDir < -200 || x + xDir > width - 10) {
                     agent.reverseXDir();
                 }
 
                 // Check if the agent would move beyond the top or bottom boundaries of the simulation area
                 // If so, reverse the agent's y-direction
-                if (y + yDir < 0 || y + yDir > height - 20) {
+                if (y + yDir < -175 || y + yDir > height - 10) {
                     agent.reverseYDir();
                 }
 
@@ -355,16 +362,26 @@ public class Population {
      * If an agent is no longer sick, it is removed from the 'sick' set.
      */
     public void updateSick() {
+        // Create sets to keep track of agents to add or remove
+        Set<Agent> agentsToAdd = new HashSet<>();
+        Set<Agent> agentsToRemove = new HashSet<>();
+
         // Iterate over all agents in the population
         for (Agent agent : population) {
-            // If the agent is sick, add it to the 'sick' set
+            // If the agent is sick, add it to the agentsToAdd set
             if (agent.getState() == State.SICK) {
-                sick.add(agent);
+                agentsToAdd.add(agent);
             }
-            // If the agent is not sick, remove it from the 'sick' set
-            if (agent.getState() != State.SICK) {
-                sick.remove(agent);
+            // If the agent is not sick, add it to the agentsToRemove set
+            else {
+                agentsToRemove.add(agent);
             }
+        }
+
+        // Synchronize on the 'sick' set when modifying it
+        synchronized (sick) {
+            sick.addAll(agentsToAdd);
+            sick.removeAll(agentsToRemove);
         }
     }
 
@@ -408,13 +425,17 @@ public class Population {
             // Check each other agent in the population
             for (Agent otherAgent : population) {
                 // If the other agent is not the current agent and is within the exposure distance
-                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist) {
+                if (agent != otherAgent && distance(agent, otherAgent) <= exposureDist - 10) {
                     // Add the other agent to the set of neighboring agents
                     neighboringAgents.add(otherAgent);
                 }
             }
             // Set the neighbors for the current agent
             agent.setNeighbors(neighboringAgents);
+//            System.out.println(agent + " neighbors: ");
+//            for (Agent neighbor : neighboringAgents) {
+//                System.out.println("\t" + neighbor);
+//            }
         }
     }
 
