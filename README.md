@@ -69,7 +69,7 @@ Here are the basic instructions for setting up the configuration file:
     1
     ```
 
-- **How to Use:** Save your configuration file with the desired parameters in the same directory as the application.  
+- **How to Use:** Save your configuration file with the desired parameters in the resources directory of the project.  
   When you run the simulation, the application will read the configuration file and use the specified values to set up the simulation.
 
 By customizing these parameters in the configuration file, you can create a variety of simulation scenarios and observe different outcomes.  
