@@ -90,4 +90,4 @@ in the configuration file.
 Below is the list of tasks that we need to finish or the bugs within the simulation that could not be fixed:
 
 - [ ] Resizing the window while the simulation is playing causes the simulation to move at a faster pace. Of course, this
-  happening when the window is not being resized. This may(?) also happen when running a new program using the load button.
+  stops happening when the window stops being resized. This may(?) also happen when running a new simulation using the load button.
