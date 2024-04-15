@@ -27,6 +27,16 @@ The simulation ends when there are no more sick agents or no more infected agent
 In the worst-case scenario, all agents may die.  
 Users can restart the simulation and save/load a config file from the resources directory to generate a new scenario.
 
+## How to Run
+The program requires the name of the configuration file as a command-line arg in order to be run. Without the arg, the program
+cannot be run. This project offers one file: `standard_disease.txt` to run the program initially. 
+Please specify the command line prompt as the following: 
+
+**java -jar chteng1_mcarrilo71_disease_sim.jar standard_disease.txt**
+
+If you create custom configuration files via the save button, you can remove the `standard_disease.txt` with the file name of
+your choosing (provided that it is inside the resources directory).
+
 ## Configuration
 Users can adjust the following parameters in a configuration file to customize the simulation:
 
