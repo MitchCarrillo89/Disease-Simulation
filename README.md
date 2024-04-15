@@ -45,7 +45,9 @@ Users can adjust the following parameters in a configuration file to customize t
 - **Incubation Period:** The duration (in time steps or real time) between when an agent becomes infected and when they start exhibiting symptoms.
 - **Sickness Time:** The amount of time an agent remains sick before either recovering or dying.
 - **Recovery Probability:** The likelihood (as a percentage) that an agent will recover from the disease once infected.
+- **Number of Total Agents:** The total amount of agents to simulate in the program.
 - **Initial Number of Sick Agents:** The starting number of agents that are infected at the beginning of the simulation.
+- **Initial Number of Immune Agents:** The starting number of agents that are immune at the beginning of the simulation.
 
 
 ## How to Use the Configuration File
