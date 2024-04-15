@@ -23,9 +23,9 @@ Recovered agents develop immunity, which prevents them from being infected again
 
 A graphical display tracks the number of sick, immune, and vulnerable agents over time, providing insight into the progression of the disease.  
 The simulation also logs when agents become infected, recover, or die from the disease.  
-The simulation ends when there are no more agents to be infected or no more vulnerable agents to spread the disease.  
+The simulation ends when there are no more sick agents or no more infected agents to spread the disease.  
 In the worst-case scenario, all agents may die.  
-Users can pause the simulation at any point to examine the current state of the population, and they can restart the simulation to generate a new scenario.
+Users can restart the simulation and save/load a config file from the resources directory to generate a new scenario.
 
 ## Configuration
 Users can adjust the following parameters in a configuration file to customize the simulation:
@@ -75,38 +75,19 @@ Here are the basic instructions for setting up the configuration file:
 By customizing these parameters in the configuration file, you can create a variety of simulation scenarios and observe different outcomes.  
 Be sure to experiment with different values to see how they impact the behavior of the simulation.
 
+## Implemented Features
+- [ ] Log of events that show the history of the simulation in the GUI
+- [ ] Agents over Time graph representing the progress of illness during the simulation
+- [ ] Allow agents to move from initial position. This is a regular bounce movement and is always enabled. Cannot be specified
+in the configuration file.
+- [ ] Rerun simulation with the same configuration file settings but offer different results
+- [ ] Specify initial immune agents in the configuration file for the simulation
+- [ ] Allow users to customize the configuration file in the display and save the new settings
+- [ ] Allow users to load in any configuration file to simulate
 
-## Outstanding Issues
+
+## Bugs and Other Issues
 Below is the list of tasks that we need to finish or the bugs within the simulation that could not be fixed:
 
-- [ ] Task or bug 1
-- [ ] Task or bug 2
-- [ ] Task or bug 3
-
-## To Do:
-    properly display gui elements instead of stacking them on top 
-    of each other
-
-    figure out how to set up colors with chart
-
-    optimize threads (if possible)
-
-## Checklist
-    Log history of the simulation in the GUI - done
-
-    Realtime graph representing growth of illness - done
-
-    Allow agents to move from initial positions, enable movement via config file - wip
-    
-    Rerun simulation - done
-
-    Initial immunity - done
-
-    Additional agent states - wip
-
-## Tasks:
-    Caroline - reading and parsing config file, draft basic design, implementing and
-               testing Agent logic
-    
-    Mitchell - implementing and updating GUI, putting everything together in Main, 
-               testing simulation logic
+- [ ] Resizing the window while the simulation is playing causes the simulation to move at a faster pace. Of course, this
+  happening when the window is not being resized. This may(?) also happen when running a new program using the load button.
