@@ -5,8 +5,8 @@ package DiseasePackage.simulation;
  * It contains information about the transmitted state and disease.
  */
 public class Transmission {
-    private State state;
-    private Disease disease;
+    private final State state;
+    private final Disease disease;
 
     /**
      * Constructs a new Transmission instance with the specified state and disease.
