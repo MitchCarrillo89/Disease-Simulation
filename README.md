@@ -103,3 +103,5 @@ Below is the list of tasks that we need to finish or the bugs within the simulat
 
 - [ ] Resizing the window while the simulation is playing causes the simulation to move at a faster pace. Of course, this
   stops happening when the window stops being resized. This may(?) also happen when running a new simulation using the load button.
+- [ ] Sometimes, when running the simulation, one or more agent(s) may remain in the sick state. If this occurs, try restarting
+  the simulation. More often than not, restarting will fix this problem.
