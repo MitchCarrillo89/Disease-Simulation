@@ -236,7 +236,7 @@ public class Main extends Application {
         save.setOnMouseClicked(event -> {
             FileChooser fileChooser = new FileChooser();
             String path = System.getProperty("user.dir");
-            File resourcesFile = new File(path + "/resources");
+            File resourcesFile = new File(path);
             fileChooser.setInitialDirectory(resourcesFile);
 
             FileChooser.ExtensionFilter extensionFilter =
@@ -263,7 +263,7 @@ public class Main extends Application {
         load.setOnMouseClicked(event -> {
             FileChooser fileChooser = new FileChooser();
             String path = System.getProperty("user.dir");
-            File resourcesFile = new File(path + "/resources");
+            File resourcesFile = new File(path);
             fileChooser.setInitialDirectory(resourcesFile);
 
             File file = fileChooser.showOpenDialog(primaryStage);
@@ -286,7 +286,7 @@ public class Main extends Application {
     private void runFromNewFile(String file, Stage primaryStage) {
         Parser parser = new Parser();
         // Read the configuration file and initialize the population list
-        population = parser.readConfigFile(file);
+        population = parser.loadConfigFile(file);
         Platform.runLater(() -> {
             try {
                 initScene(primaryStage);

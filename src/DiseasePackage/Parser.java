@@ -41,6 +41,28 @@ public class Parser {
         }
     }
 
+    public Population loadConfigFile(String file) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+            Map<Integer, String> lines = new HashMap<>();
+            int readState = 0;
+
+            String line;
+            while ((line = reader.readLine()) != null) {
+                lines.put(readState, line);
+                readState++;
+            }
+
+            return parseInfo(lines);
+
+        } catch (FileNotFoundException e) {
+            System.out.println("File not found");
+            throw new RuntimeException(e);
+        } catch (IOException e) {
+            System.out.println("Error while reading file");
+            throw new RuntimeException(e);
+        }
+    }
+
     /**
      * Parses the information from a map of strings and creates a Population object
      * based on the parsed parameters.
