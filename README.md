@@ -34,8 +34,8 @@ Please specify the command line prompt as the following:
 
 **java -jar chteng1_mcarrilo71_disease_sim.jar standard_disease.txt**
 
-If you create custom configuration files via the save button, you can replace `standard_disease.txt` with the file name of
-your choosing (provided that it is inside the resources directory).
+If you create custom configuration files via the save button, please use the load button in the application rather than running
+the new file through the command line. Running new files through the command line will not work.
 
 ## Configuration
 Users can adjust the following parameters in a configuration file to customize the simulation:
